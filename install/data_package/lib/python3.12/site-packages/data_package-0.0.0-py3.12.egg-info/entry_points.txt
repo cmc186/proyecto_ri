@@ -1,2 +1,0 @@
-[console_scripts]
-pubsub = data_package.data_pubsub:main
