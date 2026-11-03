@@ -1,6 +1,0 @@
-{
-  "package_name": "data_msgs",
-  "non_idl_tuples": [
-    "/home/developer/ros2_ws/p2/src/data_msgs:msg/TestData.msg"
-  ]
-}

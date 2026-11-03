@@ -1,8 +1,0 @@
-Metadata-Version: 2.1
-Name: data-package
-Version: 0.0.0
-Summary: Package entailed to provide data pipeline
-Maintainer: Carlos Molera Canals
-Maintainer-email: cmc186@alu.ua.es.
-License: Apache License 2.0
-Provides-Extra: test
