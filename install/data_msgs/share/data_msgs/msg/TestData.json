@@ -1,0 +1,26 @@
+{
+  "type_description_msg": {
+    "type_description": {
+      "type_name": "data_msgs/msg/TestData",
+      "fields": [
+        {
+          "name": "test_num",
+          "type": {
+            "type_id": 8,
+            "capacity": 0,
+            "string_capacity": 0,
+            "nested_type_name": ""
+          },
+          "default_value": ""
+        }
+      ]
+    },
+    "referenced_type_descriptions": []
+  },
+  "type_hashes": [
+    {
+      "type_name": "data_msgs/msg/TestData",
+      "hash_string": "RIHS01_1eb305c4b52c9327f6643ff148ab52105ec8e370fcffdf74b0b71ceabc6a7032"
+    }
+  ]
+}
