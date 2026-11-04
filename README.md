@@ -15,6 +15,6 @@ Paquetes esperados:
 
 1) Preprocesado de datos
 
-2)Modelo de visión 
+2) Modelo de visión 
 
 3) A añadir 
