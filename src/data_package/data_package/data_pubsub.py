@@ -1,19 +1,23 @@
 # Define basic imports 
 import rclpy
+import numpy as np
 from rclpy.node import Node
 
-# Import msg types
-from data_msgs.msg import TestData
-from std_msgs.msg import String
+# Import cam msgs
+from data_msgs.msg import ImgBytes
+from sensor_msgs.msg import CompressedImage
+
+# Import image recoverer
+import cv_bridge
 
 
 # Define the topic to populate
 PUB_TOPIC = 'processed_data'
-SUB_TOPIC = 'origin_data'
+SUB_TOPIC = 'alphasense_driver_ros/cam{i}/debayered/image/compressed'
 
 # Define the msg types
-PUB_MSG = TestData
-SUB_MSG = TestData
+PUB_MSG = ImgBytes
+SUB_MSG = CompressedImage
 
 
 class DataPubSUb(Node):
@@ -21,7 +25,16 @@ class DataPubSUb(Node):
     def __init__(self):
         # Initialize node class
         super().__init__("data_pubsub")
-        
+
+        # Define the bridge
+        self.bridge = cv_bridge.CvBridge()
+
+        # Set the  topic 
+        self.declare_parameter('camera', 0)
+        self.sub_topic = SUB_TOPIC.format(i = str(self.get_parameter('camera').value))
+        self.get_logger().info(f'Reading from: ({self.sub_topic})') 
+        self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
+
         # CREATE THE PUBLISHER
         self.publisher_ = self.create_publisher(msg_type =  PUB_MSG, 
                                                 topic = PUB_TOPIC, qos_profile = 10
@@ -29,36 +42,45 @@ class DataPubSUb(Node):
         
         
         # CREATE THE SUBSCRIBER
-        self.subscriber_ = self.create_subscription(msg_type = SUB_MSG, topic = SUB_TOPIC, 
+        self.subscriber_ = self.create_subscription(msg_type = SUB_MSG, topic = self.sub_topic, 
                                                     callback = self.acquire_n_publish_data, qos_profile = 10
                                                 )
         
         
         
-    def preprocess_data(self, data:object)->object:
+    def preprocess_data(self, msg:CompressedImage)->tuple[np.ndarray, int, int, int]:
         """  
-            Function aimed to handle data preprocessing
+            Function aimed to retrieve array  representing
+            img from data buffer
             
             Params:
-                data(object):
-                    The input data
-                
+                msg(CompressedImage):
+                    The input msg
+  
             Returns:
-                mod_data(object):
-                    Processed data
+                A tuple of:
+                    data(np.ndarray):
+                        Recovered img as an array
+                    height(int):
+                        The image height
+                    width(int):
+                        The image width
+                    channels(int):
+                        The image channel
         """
         
-        # Include data processing
-        return data
+        # Include data processing -> buffer to array representing img
+        pp_data = self.bridge.compressed_imgmsg_to_cv2(msg)
+        return pp_data, *pp_data.shape
         
-    def build_message(self, msg:object = SUB_MSG, **kwargs)->object:
+    def build_message(self, msg:ImgBytes = PUB_MSG, **kwargs)->ImgBytes:
         """
             Function aimed to populate a new msg 
             given kwargs
             
             Params:
-                msg(object):
-                    The message type
+                msg(ImgBytes):
+                    The empty message to populate
             Returns:
                 populated_msg(object):
                     The populated msg
@@ -68,37 +90,36 @@ class DataPubSUb(Node):
         return msg(**kwargs)
 
     
-    def acquire_n_publish_data(self, msg:object)->None:
+    def acquire_n_publish_data(self, msg:CompressedImage)->None:
         """  
             Function aimed to acquire data read from
             SUB_TOPIC and send it to PUB_TOPIC
             
             Params:
-                msg(object):
-                    The data read from the topic
+                msg(CompressedImage):
+                    The msg acquired from the topic
             Returns:
                 None:
                     No value is returned
 
         """
         # Log read data
-        self.get_logger().info(f'Data Read: ({msg})') 
+        self.get_logger().info(f'Data Read: ({len(msg.data)})') 
         
         
-        # Preprocess data
-        data =  msg.test_num if hasattr(msg, 'test_num') else msg
-        data = self.preprocess_data(data = data)
-        self.get_logger().info(f'Data Preprocesed: ({data})') 
+        # Retrieve array from buffer
+        data, h, w, c  = self.preprocess_data(msg = msg)
+        self.get_logger().info(f'Data Converted: ({data.shape, type(data)})') 
 
         
         # Build new message
-        new_msg = self.build_message(test_num = data)
-        self.get_logger().info(f'New msg built: ({new_msg})') 
+        new_msg = self.build_message(msg = PUB_MSG, data = data.tobytes(), height = h, width = w, channels = c)
+        self.get_logger().info(f'New msg built({new_msg.height, new_msg.width, new_msg.channels}): {type(new_msg.data)}:{new_msg.data[:10]})') 
 
-        
+    
         # Publish data
         self.publisher_.publish(new_msg)
-        self.get_logger().info(f'New msg published: ({new_msg})') 
+        self.get_logger().info(f'New msg published...\n') 
 
         
               
