@@ -104,17 +104,18 @@ class DataPubSUb(Node):
 
         """
         # Log read data
-        self.get_logger().info(f'Data Read: ({len(msg.data)})') 
+        self.get_logger().info(f'Data Read Size: ({len(msg.data)})')
         
         
         # Retrieve array from buffer
         data, h, w, c  = self.preprocess_data(msg = msg)
-        self.get_logger().info(f'Data Converted: ({data.shape, type(data)})') 
+        self.get_logger().info(f'Data Converted: {data.shape, type(data)}') 
 
         
         # Build new message
-        new_msg = self.build_message(msg = PUB_MSG, data = data.tobytes(), height = h, width = w, channels = c)
-        self.get_logger().info(f'New msg built({new_msg.height, new_msg.width, new_msg.channels}): {type(new_msg.data)}:{new_msg.data[:10]})') 
+        new_msg = self.build_message(msg = PUB_MSG, data = data.tobytes(), 
+                                    height = h, width = w, channels = c, dtype = str(data.dtype))
+        self.get_logger().info(f'New msg built({new_msg.height, new_msg.width, new_msg.channels}): {new_msg.dtype}:{new_msg.data[:10]})') 
 
     
         # Publish data
