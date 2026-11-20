@@ -101,7 +101,8 @@ class UltralyticsNode(Node):
         self.get_logger().info(f'(yolo) RECOVERED IMG --> ({img_arr.shape})')
 
         # Feed YOLO
-        result =  self.model(img_arr)[0]
+        result =  self.model(img_arr, retina_masks = True)[0]
+        
         self.get_logger().info(f'(yolo) INFERENCE TIME ({result.speed['inference']})ms\n')
 
         # Check inference
@@ -115,11 +116,11 @@ class UltralyticsNode(Node):
         detected_classes = result.boxes.cls.cpu().numpy().astype(np.uint8)
         self.get_logger().info(f'(yolo) Show the detected classes ({detected_classes})')
         
-        # Retrieve masks --> float32
+        # Retrieve masks --> uint8
         masks = result.masks.data.cpu().numpy()
         self.get_logger().info(f'(yolo) Shape of the mask ({masks.shape})')
 
-        # Retrieve boxes --> uint8
+        # Retrieve boxes --> float32
         bounding_boxes = result.boxes.xyxy.cpu().numpy()
         self.get_logger().info(f'(yolo) Shape of the bb ({bounding_boxes.shape})\n')
 
@@ -136,7 +137,7 @@ class UltralyticsNode(Node):
         mask_message = self.build_message(
                 msg = PUB_MSG[1], detections = len(detected_classes), header = header,
                 rows  = masks.shape[1], cols = masks.shape[2], dtype = str(masks.dtype), 
-                masks = masks.tobytes(), classes = detected_classes.astype(masks.dtype).tobytes()
+                masks = masks.tobytes(), classes = detected_classes.tobytes()
         )
                 
         self.get_logger().info(f'Masks msg built (rows, cols, detections):{mask_message.rows, mask_message.cols, mask_message.detections}\n') 
