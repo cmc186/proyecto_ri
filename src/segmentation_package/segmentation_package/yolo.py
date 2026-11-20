@@ -19,7 +19,7 @@ PUB_TOPIC = "/segmentation_YOLO"
 
 # Define the msg types: to define pub msg
 PUB_MSG = ImgBytes
-SUB_MSG = ImgBytes
+SUB_MSG = ImgSeg
 
 
 class UltralyticsNode(Node):
@@ -47,6 +47,22 @@ class UltralyticsNode(Node):
         self.create_subscription(SUB_MSG, SUB_TOPIC, self.get_n_segmentate_img, qos_profile = 10)
 
 
+
+    def build_message(self, msg:ImgSeg = PUB_MSG, **kwargs)->ImgBytes:
+        """
+            Function aimed to populate a new msg 
+            given kwargs
+            
+            Params:
+                msg(ImgBytes):
+                    The empty message to populate
+            Returns:
+                populated_msg(object):
+                    The populated msg
+        
+        """
+        # Apply field population
+        return msg(**kwargs)
 
     def get_n_segmentate_img(self, message:ImgBytes)->None:
         """
@@ -84,6 +100,28 @@ class UltralyticsNode(Node):
         result =  self.model(img_arr)
         end = time.time() - start
         self.get_logger().info(f'(yolo) INFERENCE TIME ({end})s\n')
+
+        
+        # Retrieve masks --> float32
+        masks = result.masks.data.cpu().numpy()
+        self.get_logger().info(f'(yolo) Shape of the mask ({masks.shape})s\n')
+
+        # Retrieve boxes --> uint8
+        bounding_boxes = result.boxes.xyxy.cpu().numpy()
+        self.get_logger().info(f'(yolo) Shape of the bb ({bounding_boxes.shape})s\n')
+
+        # Retrieve detections classes --> uint8
+        detected_classes = np.astype(result.boxes.cls.cpu.numpy(), np.uint8)
+        self.get_logger().info(f'(yolo) Show the detected classes ({detected_classes})s\n')
+
+        # Build new message
+        new_msg = self.build_message(msg = PUB_MSG,)
+        #self.get_logger().info(f'New msg built({}))
+
+    
+        # Publish data
+        self.publisher_.publish(new_msg)
+        self.get_logger().info(f'New msg published...\n') 
 
 
 
