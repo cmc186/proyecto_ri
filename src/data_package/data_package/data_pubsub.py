@@ -106,14 +106,14 @@ class DataPubSUb(Node):
         # Log read data
         self.get_logger().info(f'Data Read Size: ({len(msg.data)})')
         
-        
         # Retrieve array from buffer
         data, h, w, c  = self.preprocess_data(msg = msg)
         self.get_logger().info(f'Data Converted: {data.shape, type(data)}') 
 
-        
+        # Header info 
+        self.get_logger().info(f'Header aspect: {msg.header}')
         # Build new message
-        new_msg = self.build_message(msg = PUB_MSG, data = data.tobytes(), 
+        new_msg = self.build_message(header = msg.header, msg = PUB_MSG, data = data.tobytes(), 
                                     height = h, width = w, channels = c, dtype = str(data.dtype))
         self.get_logger().info(f'New msg built({new_msg.height, new_msg.width, new_msg.channels}): {new_msg.dtype}:{new_msg.data[:10]})') 
 

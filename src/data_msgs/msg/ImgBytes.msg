@@ -1,3 +1,4 @@
+std_msgs/Header header
 uint8[] data
 int64 height
 int64 width
