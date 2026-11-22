@@ -6,7 +6,7 @@ from collections import deque
 
 # Import cam msgs
 from data_msgs.msg import ImgSegMask, ImgBytes
-from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import CompressedImage, Image
 
 # Import image recoverer
 import cv_bridge
@@ -14,10 +14,10 @@ import cv_bridge
 
 # Define the topic to populate
 PUB_TOPIC = 'own_image'
-SUB_TOPIC = ['bb_YOLO', 'processed_data']
+SUB_TOPIC = ['mask_YOLO', 'processed_data']
 
 # Define the msg types
-PUB_MSG = CompressedImage
+PUB_MSG = Image
 SUB_MSG = [ImgSegMask, ImgBytes]
 
 
@@ -55,27 +55,22 @@ class Buffer():
         self.timestamps  =  []
         self.ms = maxlen
         # Define image dict
-        self.image = {}
+        self.images = {}
 
     def add(self, ts:int, data:object):
-
 
         # Check lenght
         if len(self.timestamps) == self.ms:
             # Remove the oldest
             oldest = self.timestamps[0]
-            oldest = self.timestamps[1:]
             # Remove from dict
-            del self.image[oldest]
+            del self.images[oldest]
         # Add new key
         self.timestamps.append(ts)
-        self.image[ts] = data
-
+        self.images[ts] = data
 
     def get(self, ts:int):
         return self.images.get(ts)
-
-
 
 
     
@@ -93,7 +88,7 @@ class OwnColoring(Node):
         self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
 
         # Define buffer
-        self.buffer =  Buffer(maxlen = 100)
+        self.buffer =  Buffer(maxlen = 10000)
 
 
         # CREATE THE PUBLISHER
@@ -104,10 +99,10 @@ class OwnColoring(Node):
         
         # CREATE THE SUBSCRIBERS
         self.subscriber_mask = self.create_subscription(msg_type = SUB_MSG[0], topic = SUB_TOPIC[0], 
-                                                    callback = self.populate_buffer, qos_profile = 10
+                                                    callback = self.process_n_draw, qos_profile = 10
                                                 )
         self.subscriber_img = self.create_subscription(msg_type = SUB_MSG[1], topic = SUB_TOPIC[1], 
-                                                        callback = self.process_n_draw, qos_profile = 10
+                                                        callback = self.populate_buffer, qos_profile = 10
                                                     )
         
 
@@ -125,7 +120,9 @@ class OwnColoring(Node):
 
 
         # Retrieve header
-        seconds_stamp = msg.header.stamp.sec
+        seconds_stamp = msg.header.stamp.sec * 10e9
+        ms_stamp = msg.header.stamp.nanosec
+        key = seconds_stamp +  ms_stamp
         # Retrieve img
         img = msg.data
         h = msg.height
@@ -134,10 +131,10 @@ class OwnColoring(Node):
         itype = msg.dtype
 
         # Add to the buffer
-        self.buffer.add(ts = seconds_stamp, data = (img, h, w, c, itype))
+        self.buffer.add(ts = key, data = (img, h, w, c, itype))
 
 
-    def paint_image(image:np.ndarray, masks:np.ndarray, seg_classes:np.ndarray)->np.ndarray:
+    def paint_image(self, image:np.ndarray, masks:np.ndarray, seg_classes:np.ndarray)->np.ndarray:
         """  
             Function aimed to paint an image using black
             background
@@ -149,6 +146,10 @@ class OwnColoring(Node):
                     The masks to use (instances, h, w)
                 seg_classes(int):
                     The class indices
+
+            Returns:
+                base_img(np.ndarray):
+                    The painted img
         """
 
         # Get the amount of instances
@@ -166,10 +167,12 @@ class OwnColoring(Node):
             # Paint arr
             base_img[mask] = color
 
+        return base_img
 
-    def build_message(self, img:np.ndarray, header)->CompressedImage:
+
+    def build_message(self, img:np.ndarray, header)->Image:
             """
-                Function aimed to populate a new msg 
+                Function compoaimed to populate a new msg 
                 given kwargs
                 
                 Params:
@@ -184,10 +187,10 @@ class OwnColoring(Node):
             """
 
             # Define msg
-            msg = self.bridge.cv2_to_compressed_imgmsg(
-                cvim = img,
-                dst_format = 'jpeg'
-            )
+            msg = self.bridge.cv2_to_imgmsg(
+                img,
+                encoding='bgr8'
+        )
             # Set header
             msg.header = header
 
@@ -206,36 +209,42 @@ class OwnColoring(Node):
         """
 
         # Retrieve header
-        seconds_stamp = msg.header.stamp.sec
+        key = msg.header.stamp.sec*10e9 + msg.header.stamp.nanosec
 
         # Look for img in buffer
-        img_data = self.buffer.get(ts = seconds_stamp)
+        img_data = self.buffer.get(ts = key)
         if img_data is None:
             return
         # Rebuild img
         img_buffer, h, w, c, itype = img_data
         img = np.frombuffer(buffer = img_buffer, dtype = itype)
-        img = np.reshape(img, shape = (h, w, c))
+        img = img.reshape((h, w, c))
         self.get_logger().info(f'(coloring) Aspect of the recovered img:{img.shape}')
 
-        # Rebuild mask
-        mask_buffer = msg.mask
+        # Rebuild mask and cls
+        mask_buffer = msg.masks
+        cls_buffer = msg.classes
+        # Other params
         masktype = msg.dtype
         detections = msg.detections
-        seg_classes = msg.classes
         rows = msg.rows
         cols = msg.cols
+        # Rebuilding
+        seg_classes = np.frombuffer(buffer = cls_buffer, dtype = np.uint8)
+        seg_classes = seg_classes.reshape(detections)
+        self.get_logger().info(f'(coloring) Aspect of the recovered classes:{seg_classes.shape, seg_classes.dtype}')
+
         mask = np.frombuffer(buffer = mask_buffer, dtype = masktype)
-        mask = np.reshape(mask, shape = (detections, rows, cols))
+        mask = mask.reshape((detections, rows, cols))
         self.get_logger().info(f'(coloring) Aspect of the recovered mask:{mask.shape, mask.dtype}')
 
         # Paint the image 
-        self.paint_image(img, mask, seg_classes)
-        self.get_logger().info(f'(coloring) Aspect of the colored img:{img.shape}')
+        colored_img = self.paint_image(img, mask, seg_classes)
+        self.get_logger().info(f'(coloring) Aspect of the colored img:{colored_img.shape}')
 
 
-        # Build compressed 
-        new_msg = self.build_message(img = img, header = msg.header)
+        # Build Image 
+        new_msg = self.build_message(img = colored_img, header = msg.header)
 
         # Publish data
         self.publisher_.publish(new_msg)
@@ -245,7 +254,6 @@ class OwnColoring(Node):
 
         
 
-    
   
 def main(args:object = None)->None:
     """ 

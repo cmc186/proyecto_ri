@@ -1,11 +1,19 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+
 <package format="3">
   <name>own_coloring</name>
   <version>0.0.0</version>
   <description>Package aimed to color an image</description>
-  <maintainer email=cmc186@alu.ua.es>developer</maintainer>
-  <license>Apache License 2.0</license>
+
+  <maintainer email="cmc186@alu.ua.es">developer</maintainer>
+  <license>Apache-2.0</license>
+
+  <!-- Package dependencies -->
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>data_msgs</exec_depend>
+  <exec_depend>cv_bridge</exec_depend>
 
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_flake8</test_depend>

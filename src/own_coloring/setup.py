@@ -14,9 +14,9 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='developer',
-    maintainer_email='developer@todo.todo',
-    description='TODO: Package description',
-    license='TODO: License declaration',
+    maintainer_email='cmc186@alu.ua.es',
+    description='Color image using segmentation data',
+    license='Apacha License 2.0',
     extras_require={
         'test': [
             'pytest',
