@@ -13,7 +13,7 @@ import cv_bridge
 
 
 # Define the topic to populate
-PUB_TOPIC = 'colored_image'
+PUB_TOPIC = 'colored_image_sem'
 SUB_TOPIC = ['sem_seg_YOLO', "processed_data"]
 
 # Define the msg types
@@ -55,31 +55,39 @@ colors = [
 ]
 
 
-
 class Buffer():
 
-    def __init__(self, maxlen:int):
+    def __init__(self, maxlen:int, delta:int = 4*10e9):
 
-        # Generate the deque object
-        self.timestamps  =  []
-        self.ms = maxlen
-        # Define image dict
+        # Define maxlen
+        self.maxlen = maxlen
+        # Define images dict
         self.images = {}
+        # Define max delta (ns)
+        self.delta = delta
 
-    def add(self, ts:int, data:object):
+    def add(self, ts:int, data:object)->None:
 
-        # Check lenght
-        if len(self.timestamps) == self.ms:
-            # Remove the oldest
-            oldest = self.timestamps[0]
-            # Remove from dict
-            del self.images[oldest]
-        # Add new key
-        self.timestamps.append(ts)
+
+        # Check expired keys
+        keys = [key for key in self.images if (ts - key) > self.delta]
+
+        # Delete expired keys
+        for key in keys:
+            del self.images[key]
+
+        # Add new entrance in ict
         self.images[ts] = data
 
-    def get(self, ts:int):
+        # Remove due to overload
+        while len(self.images)>self.maxlen:
+            oldest = min(self.images)
+            del self.images[oldest]
+    
+    
+    def get(self, ts:int)->None:
         return self.images.get(ts)
+
 
 
     
