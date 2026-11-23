@@ -24,7 +24,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'yolo = segmentation_package.yolo:main'
+            'yolo_semantic = segmentation_package.yolo_semantic_seg:main',
+            'yolo_instance = segmentation_package.yolo_instance_seg:main'
+
         ],
     },
 )

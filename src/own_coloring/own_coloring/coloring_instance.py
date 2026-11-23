@@ -5,7 +5,7 @@ from rclpy.node import Node
 from collections import deque
 
 # Import cam msgs
-from data_msgs.msg import ImgSegMask, ImgBytes
+from data_msgs.msg import ImgSegMask, ImgBytes, ImgSemSeg
 from sensor_msgs.msg import CompressedImage, Image
 
 # Import image recoverer
@@ -14,11 +14,11 @@ import cv_bridge
 
 # Define the topic to populate
 PUB_TOPIC = 'own_image'
-SUB_TOPIC = ['mask_YOLO', 'processed_data']
+SUB_TOPIC = ['mask_YOLO', 'processed_data', 'sem_seg_YOLO']
 
 # Define the msg types
 PUB_MSG = Image
-SUB_MSG = [ImgSegMask, ImgBytes]
+SUB_MSG = [ImgSegMask, ImgBytes, ImgSemSeg]
 
 
 colors = [
@@ -155,8 +155,8 @@ class OwnColoring(Node):
         # Get the amount of instances
         n = seg_classes.shape[0]
 
-        # Define black img
-        base_img = np.zeros_like(image)
+        # Paint over base img
+        base_img = image.copy()
 
         # Iterate over masks
         for i in range(n):
