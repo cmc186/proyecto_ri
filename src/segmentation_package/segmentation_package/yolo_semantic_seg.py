@@ -41,6 +41,7 @@ class UltralyticsNode(Node):
         # Initialize the model
         self.model = YOLO("yolo26m-sem.pt")
 
+        
         # Create the publisher
         self.publisher = self.create_publisher(PUB_MSG, PUB_TOPIC, qos_profile = 10)
 

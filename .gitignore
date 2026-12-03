@@ -2,3 +2,5 @@ log/
 build/
 install/
 dataset_related/
+runs
+src/segmentation_package/segmentation_package/img_test
