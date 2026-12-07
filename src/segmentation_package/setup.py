@@ -27,4 +27,9 @@ setup(
             'yolo = segmentation_package.yolo:main'
         ],
     },
+    options={
+        'build_scripts': {
+            'executable': '/home/developer/ros2_ws/.venv/bin/python',
+        },
+    },
 )
