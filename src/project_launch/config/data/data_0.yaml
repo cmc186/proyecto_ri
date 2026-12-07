@@ -1,0 +1,3 @@
+data_pubsub:
+  ros__parameters:
+    camera: 0

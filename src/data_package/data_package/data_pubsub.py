@@ -14,7 +14,7 @@ import cv_bridge
 
 
 # Define the topic to populate
-PUB_TOPIC = 'processed_data'
+PUB_TOPIC = 'processed_data_cam_{i}'
 SUB_TOPIC = "/raw_image_pipeline/cam{i}/color/image"
 
 
@@ -37,8 +37,9 @@ class DataPubSUb(Node):
         self.declare_parameter('camera', 0)
         self.camera = str(self.get_parameter('camera').value)
         self.sub_topic = SUB_TOPIC.format(i = self.camera)
+        self.pub_topic = PUB_TOPIC.format(i = self.camera)
         self.get_logger().info(f'Reading from: ({self.sub_topic})') 
-        self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
+        self.get_logger().info(f'Publishing to: ({self.pub_topic})\n') 
 
         # Retrieve the correction yaml and maps
         self.correction = self.get_correction_yaml(camera = self.camera)
@@ -46,7 +47,7 @@ class DataPubSUb(Node):
 
         # CREATE THE PUBLISHER
         self.publisher_ = self.create_publisher(msg_type =  PUB_MSG, 
-                                                topic = PUB_TOPIC, qos_profile = 10
+                                                topic = self.pub_topic, qos_profile = 10
                                             )
         
         

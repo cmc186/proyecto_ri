@@ -13,47 +13,34 @@ import cv_bridge
 
 
 # Define the topic to populate
-PUB_TOPIC = 'colored_image_sem'
-SUB_TOPIC = ['sem_seg_YOLO', "processed_data"]
+PUB_TOPIC = 'colored_image_sem_cam_{i}'
+SUB_TOPIC = ['sem_seg_YOLO_cam_{i}', "processed_data_cam_{i}"]
 
 # Define the msg types
 PUB_MSG = Image
 SUB_MSG = [ImgSemSeg, ImgBytes]
 
-
 colors = [
-    (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255),
-    (0, 255, 255), (255, 128, 0), (128, 0, 255), (255, 192, 203), (128, 128, 128),
-    (139, 0, 0), (0, 100, 0), (0, 0, 139), (255, 165, 0), (75, 0, 130),
-    (220, 20, 60), (0, 128, 128), (128, 0, 0), (0, 128, 0), (0, 0, 128),
-    (255, 99, 71), (255, 127, 80), (205, 92, 92), (240, 128, 128), (233, 150, 122),
-    (250, 128, 114), (255, 160, 122), (255, 69, 0), (255, 140, 0), (255, 215, 0),
-    (184, 134, 11), (218, 165, 32), (238, 232, 170), (189, 183, 107), (240, 230, 140),
-    (154, 205, 50), (124, 252, 0), (127, 255, 0), (173, 255, 47), (85, 107, 47),
-    (107, 142, 35), (34, 139, 34), (0, 255, 127), (0, 250, 154), (144, 238, 144),
-    (152, 251, 152), (143, 188, 143), (50, 205, 50), (0, 139, 139), (32, 178, 170),
-    (72, 209, 204), (64, 224, 208), (0, 206, 209), (95, 158, 160), (70, 130, 180),
-    (100, 149, 237), (30, 144, 255), (0, 191, 255), (135, 206, 235), (135, 206, 250),
-    (173, 216, 230), (176, 224, 230), (176, 196, 222), (65, 105, 225), (0, 0, 205),
-    (25, 25, 112), (106, 90, 205), (123, 104, 238), (147, 112, 219), (138, 43, 226),
-    (148, 0, 211), (153, 50, 204), (186, 85, 211), (221, 160, 221), (238, 130, 238),
-    (218, 112, 214), (199, 21, 133), (219, 112, 147), (255, 20, 147), (255, 105, 180),
-    (255, 182, 193), (210, 105, 30), (139, 69, 19), (160, 82, 45), (244, 164, 96),
-    (210, 180, 140), (222, 184, 135), (245, 222, 179), (255, 228, 196), (255, 235, 205),
-    (255, 248, 220), (255, 250, 205), (250, 250, 210), (255, 255, 224), (245, 245, 220),
-    (245, 245, 245), (105, 105, 105), (169, 169, 169), (192, 192, 192), (211, 211, 211),
-    (47, 79, 79), (0, 0, 0), (255, 255, 255), (70, 70, 70), (100, 100, 100),
-    (255, 200, 0), (200, 100, 0), (100, 200, 0), (0, 200, 100), (0, 100, 200),
-    (200, 0, 100), (100, 0, 200), (200, 200, 100), (100, 200, 200), (200, 100, 200),
-    (255, 50, 50), (50, 255, 50), (50, 50, 255), (255, 150, 50), (150, 50, 255),
-    (50, 255, 150), (150, 255, 50), (50, 150, 255), (255, 50, 150), (150, 50, 50),
-    (50, 150, 50), (50, 50, 150), (200, 50, 50), (50, 200, 50), (50, 50, 200),
-    (230, 100, 50), (50, 230, 100), (100, 50, 230), (230, 50, 100), (100, 230, 50),
-    (50, 100, 230), (180, 60, 60), (60, 180, 60), (60, 60, 180), (180, 120, 60),
-    (60, 180, 120), (120, 60, 180), (240, 80, 120), (80, 240, 120), (120, 80, 240),
-    (240, 180, 80), (80, 240, 180), (180, 80, 240), (220, 120, 180), (120, 220, 180)
+    (128, 64, 128),   # 0 road
+    (244, 35, 232),   # 1 sidewalk
+    (70, 70, 70),     # 2 building
+    (102, 102, 156),  # 3 wall
+    (190, 153, 153),  # 4 fence
+    (153, 153, 0),    # 5 pole
+    (250, 170, 30),   # 6 traffic light
+    (220, 220, 0),    # 7 traffic sign
+    (107, 142, 35),   # 8 vegetation
+    (152, 251, 152),  # 9 terrain
+    (70, 130, 180),   # 10 sky
+    (220, 20, 60),    # 11 person
+    (255, 0, 0),      # 12 rider
+    (0, 0, 142),      # 13 car
+    (0, 0, 70),       # 14 truck
+    (0, 60, 100),     # 15 bus
+    (0, 80, 100),     # 16 train
+    (0, 0, 230),      # 17 motorcycle
+    (119, 11, 32)     # 18 bicycle
 ]
-
 
 class Buffer():
 
@@ -87,10 +74,7 @@ class Buffer():
     
     def get(self, ts:int)->None:
         return self.images.get(ts)
-
-
-
-    
+  
 class Coloring(Node):
 
     def __init__(self):
@@ -100,9 +84,17 @@ class Coloring(Node):
         # Define the bridge
         self.bridge = cv_bridge.CvBridge()
 
+        # Retrieve camera
+        self.declare_parameter('camera', 0)
+        self.camera = str(self.get_parameter('camera').value)
+
         # Set the  topic 
-        self.get_logger().info(f'Reading from: ({SUB_TOPIC})') 
-        self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
+        self.pub_topic = PUB_TOPIC.format(i = self.camera)
+        self.sub_topic = [topic.format(i = self.camera) for topic in SUB_TOPIC]
+
+        # Log the topics
+        self.get_logger().info(f'Reading from: ({self.sub_topic})') 
+        self.get_logger().info(f'Publishing to: ({self.pub_topic})\n') 
 
         # Define buffer
         self.buffer =  Buffer(maxlen = 10000)
@@ -110,15 +102,15 @@ class Coloring(Node):
 
         # CREATE THE PUBLISHER
         self.publisher_ = self.create_publisher(msg_type =  PUB_MSG, 
-                                                topic = PUB_TOPIC, qos_profile = 10
+                                                topic = self.pub_topic, qos_profile = 10
                                             )
         
         
         # CREATE THE SUBSCRIBERS
-        self.subscriber_mask = self.create_subscription(msg_type = SUB_MSG[0], topic = SUB_TOPIC[0], 
+        self.subscriber_mask = self.create_subscription(msg_type = SUB_MSG[0], topic =  self.sub_topic[0], 
                                                     callback = self.process_n_draw, qos_profile = 10
                                                 )
-        self.subscriber_img = self.create_subscription(msg_type = SUB_MSG[1], topic = SUB_TOPIC[1], 
+        self.subscriber_img = self.create_subscription(msg_type = SUB_MSG[1], topic = self.sub_topic[1], 
                                                         callback = self.populate_buffer, qos_profile = 10
                                                     )
         
@@ -243,7 +235,7 @@ class Coloring(Node):
 
         # Publish data
         self.publisher_.publish(new_msg)
-        self.get_logger().info(f'New msg published in ({PUB_TOPIC})\n') 
+        self.get_logger().info(f'New msg published in ({self.pub_topic})\n') 
         
 
   
