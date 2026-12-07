@@ -24,7 +24,9 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'coloring = own_coloring.coloring:main'
+            'coloring_instance = own_coloring.coloring_instance:main',
+            'coloring_semantic = own_coloring.coloring_semantic:main'
+
         ],
     },
 )

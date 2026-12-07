@@ -1,5 +1,0 @@
-Tipo de mensaje de las imágenes de las camx:sensor_msgs/msg/CompressedImage
-Tópico de mensaje de las imágenes de las camx: alphasense_driver_ros/camxo/debayered/image/compressed
-Tipo de mensaje sobre el preprocesado: data_msgs/msg/ImgBytes
-	-> fields : data
- 

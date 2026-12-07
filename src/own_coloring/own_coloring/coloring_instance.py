@@ -5,7 +5,7 @@ from rclpy.node import Node
 from collections import deque
 
 # Import cam msgs
-from data_msgs.msg import ImgSegMask, ImgBytes
+from data_msgs.msg import ImgSegMask, ImgBytes, ImgSemSeg
 from sensor_msgs.msg import CompressedImage, Image
 
 # Import image recoverer
@@ -13,12 +13,12 @@ import cv_bridge
 
 
 # Define the topic to populate
-PUB_TOPIC = 'own_image'
-SUB_TOPIC = ['mask_YOLO', 'processed_data']
+PUB_TOPIC = 'colored_image_ins'
+SUB_TOPIC = ['mask_YOLO', 'processed_data', 'sem_seg_YOLO']
 
 # Define the msg types
 PUB_MSG = Image
-SUB_MSG = [ImgSegMask, ImgBytes]
+SUB_MSG = [ImgSegMask, ImgBytes, ImgSemSeg]
 
 
 colors = [
@@ -49,27 +49,35 @@ colors = [
 
 class Buffer():
 
-    def __init__(self, maxlen:int):
+    def __init__(self, maxlen:int, delta:int = 4*10e9):
 
-        # Generate the deque object
-        self.timestamps  =  []
-        self.ms = maxlen
-        # Define image dict
+        # Define maxlen
+        self.maxlen = maxlen
+        # Define images dict
         self.images = {}
+        # Define max delta (ns)
+        self.delta = delta
 
-    def add(self, ts:int, data:object):
+    def add(self, ts:int, data:object)->None:
 
-        # Check lenght
-        if len(self.timestamps) == self.ms:
-            # Remove the oldest
-            oldest = self.timestamps[0]
-            # Remove from dict
-            del self.images[oldest]
-        # Add new key
-        self.timestamps.append(ts)
+
+        # Check expired keys
+        keys = [key for key in self.images if (ts - key) > self.delta]
+
+        # Delete expired keys
+        for key in keys:
+            del self.images[key]
+
+        # Add new entrance in ict
         self.images[ts] = data
 
-    def get(self, ts:int):
+        # Remove due to overload
+        while len(self.images)>self.maxlen:
+            oldest = min(self.images)
+            del self.images[oldest]
+    
+    
+    def get(self, ts:int)->None:
         return self.images.get(ts)
 
 
@@ -88,7 +96,7 @@ class OwnColoring(Node):
         self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
 
         # Define buffer
-        self.buffer =  Buffer(maxlen = 10000)
+        self.buffer =  Buffer(maxlen = 1000)
 
 
         # CREATE THE PUBLISHER
@@ -155,8 +163,8 @@ class OwnColoring(Node):
         # Get the amount of instances
         n = seg_classes.shape[0]
 
-        # Define black img
-        base_img = np.zeros_like(image)
+        # Paint over base img
+        base_img = image.copy()
 
         # Iterate over masks
         for i in range(n):

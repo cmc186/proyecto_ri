@@ -1,0 +1,7 @@
+std_msgs/Header header
+
+int64 rows
+int64 cols
+string dtype
+
+uint8[] mask

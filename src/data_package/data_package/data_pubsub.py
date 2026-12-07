@@ -1,11 +1,13 @@
 # Define basic imports 
+import yaml
 import rclpy
 import numpy as np
+import cv2 as cv
 from rclpy.node import Node
 
 # Import cam msgs
 from data_msgs.msg import ImgBytes
-from sensor_msgs.msg import CompressedImage
+from sensor_msgs.msg import Image
 
 # Import image recoverer
 import cv_bridge
@@ -13,11 +15,13 @@ import cv_bridge
 
 # Define the topic to populate
 PUB_TOPIC = 'processed_data'
-SUB_TOPIC = 'alphasense_driver_ros/cam{i}/debayered/image/compressed'
+SUB_TOPIC = "/raw_image_pipeline/cam{i}/color/image"
+
+
 
 # Define the msg types
 PUB_MSG = ImgBytes
-SUB_MSG = CompressedImage
+SUB_MSG = Image
 
 
 class DataPubSUb(Node):
@@ -31,9 +35,14 @@ class DataPubSUb(Node):
 
         # Set the  topic 
         self.declare_parameter('camera', 0)
-        self.sub_topic = SUB_TOPIC.format(i = str(self.get_parameter('camera').value))
+        self.camera = str(self.get_parameter('camera').value)
+        self.sub_topic = SUB_TOPIC.format(i = self.camera)
         self.get_logger().info(f'Reading from: ({self.sub_topic})') 
         self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
+
+        # Retrieve the correction yaml and maps
+        self.correction = self.get_correction_yaml(camera = self.camera)
+        self.get_correction_maps()
 
         # CREATE THE PUBLISHER
         self.publisher_ = self.create_publisher(msg_type =  PUB_MSG, 
@@ -46,15 +55,101 @@ class DataPubSUb(Node):
                                                     callback = self.acquire_n_publish_data, qos_profile = 10
                                                 )
         
-        
-        
-    def preprocess_data(self, msg:CompressedImage)->tuple[np.ndarray, int, int, int]:
+
+
+    def get_correction_yaml(self, camera:str)->dict:
+        """ 
+            Function aimed to provide the fisheye
+            correction params for a given camera
+
+            Params:
+                camera(str):
+                    The camera to correct
+            Returns:
+                dict():
+                    The correction params dict 
+
+        """
+
+        # Load yaml file
+        path = f"src/data_package/data_package/distorsion_yaml/cam{camera}.yaml"        
+        with open(path, 'r') as file:
+            loaded_data = yaml.safe_load(file)
+
+        # Show loaded data
+        self.get_logger().info(f'Correction data acquired for cam ({camera})')
+        return loaded_data
+
+    def get_correction_maps(self)->tuple[np.ndarray]:
+        """  
+            Function aimed to build fisheye
+            correction maps
+
+            Returns:    
+                A tuple of:
+                    - map_1(np.ndarray):
+                        The mapping of cols fish-pinhole
+                    - map_2(np.ndarray):
+                        The mapping of rows fish-pinhole
+        """
+
+        # Load correction info 
+        loaded_data = self.correction
+
+        # Getting params (K, D, R, P, shape)
+        K = np.array(loaded_data["camera_matrix"]["data"], dtype = np.float64).reshape(3,3)
+        self.get_logger().info(f'(correction) Retrieved K ({K.shape})')
+
+        D = np.array(loaded_data["distortion_coefficients"]["data"], dtype = np.float64).reshape(4, 1)
+        self.get_logger().info(f'(correction) Retrieved D ({D.shape})')
+
+        R = np.array(loaded_data["rectification_matrix"]["data"]).reshape(3,3)
+        self.get_logger().info(f'(correction) Retrieved R ({R.shape})')
+
+        P = np.array(loaded_data["projection_matrix"]["data"]).reshape(3, 4)
+        self.get_logger().info(f'(correction) Retrieved P ({P.shape})')
+
+        size  = (loaded_data["image_width"], loaded_data["image_height"])
+        self.get_logger().info(f'(correction) Retrieved size ({size})')
+
+        # Conducting mapping
+        map1, map2 = cv.fisheye.initUndistortRectifyMap(
+            K = K, D = D, R = R, P = P, size = size, m1type =  cv.CV_16SC2)
+        self.get_logger().info(f'(correction) Conducted mapping!')
+
+        # Store mapping
+        self.map1 = map1
+        self.map2 = map2
+
+
+    def correct_img(self, data:np.ndarray)->np.ndarray:
+        """  
+            Function aimed to correct the fisheye effect
+            from a given image
+
+            Params:
+                data(np.ndarray):
+                    The img to correct
+            Returns:
+                pinhole_image(np.ndarray):
+                    Array representing the corrected
+                    image
+        """
+
+        # Conducting remapping
+        interpolation = cv.INTER_LINEAR
+        pinhole_image = cv.remap(src = data, map1 = self.map1, map2 = self.map2, interpolation = interpolation)
+        self.get_logger().info(f'(correction) Conducted conversion!')
+
+        return pinhole_image
+
+    def preprocess_data(self, msg:Image)->tuple[np.ndarray, int, int, int]:
         """  
             Function aimed to retrieve array  representing
             img from data buffer
             
             Params:
-                msg(CompressedImage):
+                msg(Image):
                     The input msg
   
             Returns:
@@ -70,7 +165,7 @@ class DataPubSUb(Node):
         """
         
         # Include data processing -> buffer to array representing img
-        pp_data = self.bridge.compressed_imgmsg_to_cv2(msg)
+        pp_data = self.bridge.imgmsg_to_cv2(msg, desired_encoding='passthrough')
         return pp_data, *pp_data.shape
         
     def build_message(self, msg:ImgBytes = PUB_MSG, **kwargs)->ImgBytes:
@@ -90,13 +185,13 @@ class DataPubSUb(Node):
         return msg(**kwargs)
 
     
-    def acquire_n_publish_data(self, msg:CompressedImage)->None:
+    def acquire_n_publish_data(self, msg:Image)->None:
         """  
             Function aimed to acquire data read from
             SUB_TOPIC and send it to PUB_TOPIC
             
             Params:
-                msg(CompressedImage):
+                msg(Image):
                     The msg acquired from the topic
             Returns:
                 None:
@@ -107,7 +202,9 @@ class DataPubSUb(Node):
         self.get_logger().info(f'Data Read Size: ({len(msg.data)})')
         
         # Retrieve array from buffer
-        data, h, w, c  = self.preprocess_data(msg = msg)
+        data, _,_,_  = self.preprocess_data(msg = msg)
+        data = self.correct_img(data = data)
+        h, w, c = data.shape
         self.get_logger().info(f'Data Converted: {data.shape, type(data)}') 
 
         # Header info 

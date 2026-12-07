@@ -120,8 +120,13 @@ class Coloring(Node):
                     best = (i, j)
         mask = self.mask_buffer[best[0]][1]
         points = self.lidar_candidates[best[1]][1]
-        points_2d, distances = self.sphere_to_2d(points)
-        points_rotated = self.apply_rotation(points, 90)
+        a = np.ones_like(points)
+        a[:, 1] = -1
+        new_points = self.apply_rotation(points * a, 180)
+        _, distances = self.sphere_to_2d(new_points)
+        horizontal_fov = new_points[:, 0] > (np.cos(np.radians(126) / 2) * distances)
+        vertical_fov = new_points[:, 2] > (np.cos(np.radians(92.4) / 2) * distances)
+
         q = np.array(self.sensor_data["sensor"]["cameras"][0]["T_cam_lidar_t_xyz_q_xyzw"][-4:])
         t = np.array(self.sensor_data["sensor"]["cameras"][0]["T_cam_lidar_t_xyz_q_xyzw"][:3])
         T = np.eye(4)

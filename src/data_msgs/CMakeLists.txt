@@ -30,6 +30,8 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ImgBytes.msg"
   "msg/ImgSegMask.msg"
   "msg/ImgSegBB.msg"
+  "msg/ImgSemSeg.msg"
+
 
 
   DEPENDENCIES geometry_msgs 
