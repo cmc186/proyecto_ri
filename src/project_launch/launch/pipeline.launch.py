@@ -7,6 +7,7 @@ from launch.substitutions import LaunchConfiguration
 
 # Include preprocessing launch
 import os
+from pathlib import Path
 from launch.actions import IncludeLaunchDescription
 from launch_xml.launch_description_sources import XMLLaunchDescriptionSource
 from ament_index_python.packages import get_package_share_directory
@@ -15,20 +16,23 @@ from ament_index_python.packages import get_package_share_directory
 def generate_launch_description():
 
     # Define base config route
-    base_path = os.path.join(
-                get_package_share_directory('project_launch'),
-                "config",
-            )
+    share_path = Path(get_package_share_directory('project_launch'))
+
+    # Workspace root (package)
+    workspace_path = share_path.parents[3]
+
+    # Source configuration directory
+    base_path = workspace_path /'src'/'project_launch'/'config'
     
     # Declare the different configs
     seg_config = DeclareLaunchArgument(
         "seg_config", 
-        default_value = os.path.join(base_path, "seg_config.yaml")
+        default_value=str(base_path / 'seg_config.yaml')
     )
 
     data_config = DeclareLaunchArgument(
             "data_config", 
-            default_value = os.path.join(base_path, "data_config.yaml")
+        default_value=str(base_path / 'data_config.yaml')
         )
 
 
@@ -50,7 +54,7 @@ def generate_launch_description():
                 LaunchConfiguration("data_config"),
 
             ],
-            prefix='xterm -e'
+           prefix='xterm -hold -e'
 
         )
 

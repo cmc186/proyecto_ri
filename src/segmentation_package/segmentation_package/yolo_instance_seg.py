@@ -33,7 +33,7 @@ class UltralyticsNode(Node):
             Initialize the ROS2 node, model, and image interfaces.
         """
         # Initialize ultralytics
-        super().__init__("ultralytics")
+        super().__init__("yolo_instance")
 
         # Define the bridge
         self.bridge = cv_bridge.CvBridge()
