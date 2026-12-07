@@ -1,0 +1,22 @@
+# Define the camera
+camera_name: "cam0"
+
+# Define input topic
+input_topic: "alphasense_driver_ros/cam0/debayered/image/compressed "
+
+# Define output topic
+output_prefix: "/raw_image_pipeline/cam0"
+
+# Hyperparams
+use_gpu: true
+debug: false
+
+# Preprocessing
+debayer/enabled: false
+flip/enabled: true
+white_balance/enabled: true
+color_calibration/enabled: false
+gamma_correction/enabled: false
+vignetting_correction/enabled: false
+color_enhancer/enabled: false
+undistortion/enabled: true

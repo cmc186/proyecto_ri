@@ -130,7 +130,7 @@ class DataPubSUb(Node):
             Params:
                 data(np.ndarray):
                     The img to correct
-            Returns_
+            Returns:
                 pinhole_image(np.ndarray):
                     Array representing the corrected
                     image

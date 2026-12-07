@@ -39,7 +39,7 @@ class UltralyticsNode(Node):
         self.bridge = cv_bridge.CvBridge()
 
         # Initialize the model
-        self.model = YOLO("yolo26m-sem.pt")
+        self.model = YOLO("yolo26x-sem.pt")
 
         
         # Create the publisher
