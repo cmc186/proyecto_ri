@@ -14,8 +14,8 @@ from data_msgs.msg import ImgBytes, ImgSemSeg
 
 
 # Define the topics
-SUB_TOPIC = "/processed_data"
-PUB_TOPIC = "sem_seg_YOLO"
+SUB_TOPIC = "/processed_data_cam_{i}"
+PUB_TOPIC = "sem_seg_YOLO_cam_{i}"
 
 # Define the msg types: to define pub msg
 PUB_MSG = ImgSemSeg
@@ -38,15 +38,22 @@ class UltralyticsNode(Node):
         # Define the bridge
         self.bridge = cv_bridge.CvBridge()
 
+         # Retrieve camera
+        self.declare_parameter('camera', 0)
+        self.camera = str(self.get_parameter('camera').value)
+
         # Initialize the model
         self.model = YOLO("yolo26x-sem.pt")
 
+        # Define topics
+        self.pub_topic = PUB_TOPIC.format(i =  self.camera)
+        self.sub_topic = SUB_TOPIC.format(i =  self.camera)
         
         # Create the publisher
-        self.publisher = self.create_publisher(PUB_MSG, PUB_TOPIC, qos_profile = 10)
+        self.publisher = self.create_publisher(PUB_MSG, self.pub_topic, qos_profile = 10)
 
         # Create the subscriber
-        self.create_subscription(SUB_MSG, SUB_TOPIC, self.get_n_segmentate_img, qos_profile = 10)
+        self.create_subscription(SUB_MSG, self.sub_topic, self.get_n_segmentate_img, qos_profile = 10)
 
 
 
@@ -132,7 +139,7 @@ class UltralyticsNode(Node):
  
         # Publish data
         self.publisher.publish(mask_message)
-        self.get_logger().info(f'New msg published in ({PUB_TOPIC})...\n\n\n') 
+        self.get_logger().info(f'New msg published in ({self.pub_topic})...\n\n\n') 
     
 
 def main(args=None):
