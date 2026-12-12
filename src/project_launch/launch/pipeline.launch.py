@@ -51,7 +51,6 @@ def generate_launch_description():
     base_path = workspace_path /'src'/'project_launch'/'config'
 
 
-    
     # Declare the different configs-> pathjoin: working with promises
     seg_config =  PathJoinSubstitution([
         str(base_path),
@@ -83,14 +82,6 @@ def generate_launch_description():
 
     )
 
-    # yolo_inst_node = Node(
-    #     package = 'segmentation_package',
-    #     # executable = "yolo_semantic",
-    #     executable = "yolo_instance",
-    #     parameters = [seg_config],
-    #     prefix='xterm -e'
-    #
-    # )
 
     data_node = Node(
             package = 'data_package',
@@ -124,7 +115,6 @@ def generate_launch_description():
         camera,
         preprocessing,
         yolo_sem_node,
-        # yolo_inst_node,
         coloring_node,
         data_node
     ])

@@ -7,6 +7,9 @@ input_topic: "alphasense_driver_ros/cam2/debayered/image/compressed"
 # Define output topic
 output_prefix: "/raw_image_pipeline/cam2"
 
+# Frame id of the published images
+output_frame: "cam2_frame"
+
 # Hyperparams
 debug: false
 
