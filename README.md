@@ -8,12 +8,12 @@ En principio, y de cara a que sea manejable por todos, en este repositorio se in
 Paquetes elaborados hasta el momento 
 
 1) data_package: conversión buffer-imagen
-3) data_msgs: mensajes a usar por todo el sistema
-4) segmentation_package: nodo de yolo que segmenta la imagen
+2) data_msgs: mensajes a usar por todo el sistema
+3) segmentation_package: nodo de yolo que segmenta la imagen
+4) own_coloring: nodo que pinta la imagen
+5) project_launch: lanzamiento del proyecto
 
 
 Paquetes en proceso
-1) own coloring: toma segmentación e imagen, la pinta y muestra
-2) coloring: pinta la nube del LiDAR
-
+1) lidar
 

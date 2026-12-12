@@ -108,23 +108,17 @@ class UltralyticsNode(Node):
         self.get_logger().info(f'(yolo) RECOVERED IMG --> ({img_arr.shape})')
 
         # Feed YOLO
-        results =  self.model(img_arr, retina_masks = True)
+        result =  self.model(img_arr, retina_masks = True)[0]
+        self.get_logger().info(f'(yolo) INFERENCE TIME ({result.speed["inference"]})ms\n')
 
-
-        # Check inference
-        if len(results) == 0:
-            self.get_logger().info("No detections\n\n\n")
-            return
-
-        # Retrieve the image
-        result = results[0]
-        
-        self.get_logger().info(f'(yolo) INFERENCE TIME ({result.speed['inference']})ms\n')
-
-        
 
         # Retrieve mask --> uint8
-        mask =  result[0].semantic_mask.data.cpu().numpy()
+        # 1. Check existance
+        semantic_mask = getattr(result, 'semantic_mask', None)
+        if semantic_mask is None:
+            self.get_logger().warn('(yolo) No semantic mask in the result')
+            return
+        mask =  semantic_mask.data.cpu().numpy()
         self.get_logger().info(f'(yolo) Shape of the mask ({mask.shape})')
      
 

@@ -23,7 +23,8 @@ if(BUILD_TESTING)
   ament_lint_auto_find_test_dependencies()
 endif()
 
-find_package(geometry_msgs REQUIRED)
+find_package(builtin_interfaces REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(rosidl_default_generators REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
@@ -32,9 +33,6 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/ImgSegBB.msg"
   "msg/ImgSemSeg.msg"
 
-
-
-  DEPENDENCIES geometry_msgs 
   DEPENDENCIES std_msgs builtin_interfaces
 )
 

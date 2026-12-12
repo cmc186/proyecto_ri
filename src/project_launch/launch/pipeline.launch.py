@@ -51,7 +51,6 @@ def generate_launch_description():
     base_path = workspace_path /'src'/'project_launch'/'config'
 
 
-    
     # Declare the different configs-> pathjoin: working with promises
     seg_config =  PathJoinSubstitution([
         str(base_path),
@@ -96,7 +95,6 @@ def generate_launch_description():
     #     prefix='xterm -e'
     #
     # )
-
     data_node = Node(
             package = 'data_package',
             executable = "pubsub",
