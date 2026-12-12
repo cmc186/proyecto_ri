@@ -1,4 +1,5 @@
 # Define basic imports 
+from ament_index_python.packages import get_package_share_directory
 from sensor_msgs.msg import Image, PointCloud2, PointField
 from scipy.spatial.transform import Rotation
 from sensor_msgs_py import point_cloud2
@@ -12,6 +13,7 @@ import numpy as np
 import cv_bridge
 import rclpy
 import cv2
+import os
 
 
 # Define the topic to populate
@@ -157,7 +159,7 @@ class Coloring(Node):
         )
         self.mask_buffer: list[tuple[float, np.ndarray]] = []
         self.lidar_candidates: list[tuple[float, np.ndarray]] = []
-        with open("/home/developer/ros2_ws/src/lidar/lidar/sensor.yaml", "r") as f:
+        with open(os.path.join(get_package_share_directory('lidar'), 'sensor.yaml'), "r") as f:            
             data = load(f, Loader=Loader)
         self.sensor_data = data
         self.width = self.sensor_data["sensor"]["cameras"][0]["image_width"]
@@ -174,7 +176,7 @@ class Coloring(Node):
         self.extra_params = self.sensor_data["sensor"]["cameras"][0]["extra_params"]
 
         self.gt_values = {}
-        with open("/home/developer/ros2_ws/src/lidar/lidar/gt-tum.txt", "r") as f:
+        with open(os.path.join(get_package_share_directory('lidar'), 'gt-tum.txt'), "r") as f:
             for i, line in enumerate(f.readlines()):
                 values = list(map(float, line.strip().split(" ")))
                 if i == 0:

@@ -75,7 +75,7 @@ class DataPubSub(Node):
 
         # Load yaml file
         base_path = get_package_share_directory('data_package')
-        path =  base_path/'distorsion_yaml' / f'cam{camera}.yaml'       
+        path =  f'{base_path}/distorsion_yaml/cam{camera}.yaml'       
         with open(path, 'r') as file:
             loaded_data = yaml.safe_load(file)
 

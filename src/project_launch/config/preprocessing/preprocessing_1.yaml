@@ -20,6 +20,6 @@ white_balance/method: grey_world
 color_calibration/enabled: false 
 gamma_correction/enabled: false 
 vignetting_correction/enabled: false 
-color_enhancer/enabled: true 
+color_enhancer/enabled: false 
 undistortion/enabled: false 
     

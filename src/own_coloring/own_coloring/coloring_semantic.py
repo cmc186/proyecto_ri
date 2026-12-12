@@ -2,7 +2,7 @@
 import rclpy
 import numpy as np
 from rclpy.node import Node
-from own_coloring.buffer import Buffer, stamp_to_ns
+from .buffer import Buffer, stamp_to_ns
 
 
 # Import cam msgs

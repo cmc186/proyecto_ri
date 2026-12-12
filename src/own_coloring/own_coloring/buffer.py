@@ -1,5 +1,5 @@
 
-def from_stp_to_nns(stamp:object)->int:
+def stamp_to_ns(stamp:object)->int:
     """  
     
         Function aimed to convert header time
