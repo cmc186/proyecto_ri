@@ -72,7 +72,6 @@ def generate_launch_description():
         ['coloring_', LaunchConfiguration('camera'), '.yaml']
     ])
 
-
     # Define the different nodes
     yolo_sem_node = Node(
         package = 'segmentation_package',
@@ -81,6 +80,12 @@ def generate_launch_description():
         parameters = [seg_config],
         prefix='xterm -e'
 
+    )
+
+    lidar = Node(
+        package="lidar",
+        executable="lidar_color",
+        prefix="xterm -e",
     )
 
     # yolo_inst_node = Node(
@@ -124,6 +129,7 @@ def generate_launch_description():
         camera,
         preprocessing,
         yolo_sem_node,
+        lidar,
         # yolo_inst_node,
         coloring_node,
         data_node

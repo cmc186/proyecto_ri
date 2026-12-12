@@ -1,15 +1,17 @@
 # Define basic imports 
-from sensor_msgs.msg import Image, PointCloud2
+from sensor_msgs.msg import Image, PointCloud2, PointField
 from scipy.spatial.transform import Rotation
 from sensor_msgs_py import point_cloud2
 from matplotlib.widgets import Slider
 from data_msgs.msg import ImgSegMask, ImgSemSeg
+from std_msgs.msg import Header
 import matplotlib.pyplot as plt
 from yaml import load, Loader
 from rclpy.node import Node
 import numpy as np
 import cv_bridge
 import rclpy
+import cv2
 
 
 # Define the topic to populate
@@ -18,33 +20,53 @@ PUB_TOPIC = 'colored_lidar'
 SUB_TOPIC = ["/sem_seg_YOLO_cam_0", "/hesai/pandar"]
 
 # Define the msg types
-PUB_MSG = Image
+PUB_MSG = PointCloud2
 # SUB_MSG = [ImgSegMask, PointCloud2]
 SUB_MSG = [ImgSemSeg, PointCloud2]
 
+semantic_colors = {
+    0: (1.000, 0.000, 0.000),
+    1: (1.000, 0.498, 0.000),
+    2: (1.000, 0.749, 0.000),
+    3: (1.000, 1.000, 0.000),
+    4: (0.498, 1.000, 0.000),
+    5: (0.000, 0.651, 0.318),
+    6: (0.000, 1.000, 0.498),
+    7: (0.000, 0.502, 0.502),
+    8: (0.000, 1.000, 1.000),
+    9: (0.000, 0.749, 1.000),
+    10: (0.000, 0.000, 1.000),
+    11: (0.294, 0.000, 0.510),
+    12: (0.561, 0.000, 1.000),
+    13: (0.502, 0.000, 0.502),
+    14: (1.000, 0.000, 1.000),
+    15: (1.000, 0.412, 0.706),
+    16: (1.000, 0.000, 0.498),
+    17: (0.545, 0.271, 0.075),
+    18: (0.502, 0.502, 0.502),
+}
 
-colors = [
-    (255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 0), (255, 0, 255),
-    (0, 255, 255), (255, 128, 0), (128, 0, 255), (255, 192, 203), (128, 128, 128),
-    (139, 0, 0), (0, 100, 0), (0, 0, 139), (255, 165, 0), (75, 0, 130),
-    (220, 20, 60), (0, 128, 128), (128, 0, 0), (0, 128, 0), (0, 0, 128),
-    (255, 99, 71), (255, 127, 80), (205, 92, 92), (240, 128, 128), (233, 150, 122),
-    (250, 128, 114), (255, 160, 122), (255, 69, 0), (255, 140, 0), (255, 215, 0),
-    (184, 134, 11), (218, 165, 32), (238, 232, 170), (189, 183, 107), (240, 230, 140),
-    (154, 205, 50), (124, 252, 0), (127, 255, 0), (173, 255, 47), (85, 107, 47),
-    (107, 142, 35), (0, 128, 0), (34, 139, 34), (0, 255, 127), (0, 250, 154),
-    (144, 238, 144), (152, 251, 152), (143, 188, 143), (50, 205, 50), (0, 100, 0),
-    (0, 139, 139), (32, 178, 170), (72, 209, 204), (64, 224, 208), (0, 206, 209),
-    (95, 158, 160), (70, 130, 180), (100, 149, 237), (30, 144, 255), (0, 191, 255),
-    (135, 206, 235), (135, 206, 250), (173, 216, 230), (176, 224, 230), (176, 196, 222),
-    (65, 105, 225), (0, 0, 205), (25, 25, 112), (106, 90, 205), (123, 104, 238),
-    (147, 112, 219), (138, 43, 226), (148, 0, 211), (153, 50, 204), (186, 85, 211),
-    (221, 160, 221), (238, 130, 238), (255, 0, 255), (218, 112, 214), (199, 21, 133),
-    (219, 112, 147), (255, 20, 147), (255, 105, 180), (255, 182, 193), (255, 192, 203),
-    (210, 105, 30), (139, 69, 19), (160, 82, 45), (244, 164, 96), (210, 180, 140),
-    (222, 184, 135), (245, 222, 179), (255, 228, 196), (255, 235, 205), (255, 248, 220),
-    (255, 250, 205), (250, 250, 210), (255, 255, 224), (245, 245, 220), (245, 245, 245)
-]
+semantic_labels = {
+    0: "road",
+    1: "sidewalk",
+    2: "building",
+    3: "wall",
+    4: "fence",
+    5: "pole",
+    6: "traffic light",
+    7: "traffic sign",
+    8: "vegetation",
+    9: "terrain",
+    10: "sky",
+    11: "person",
+    12: "rider",
+    13: "car",
+    14: "truck",
+    15: "bus",
+    16: "train",
+    17: "motorcycle",
+    18: "bicycle",
+}
 
 # LiDAR frame -> camera optical frame (x right, y down, z forward).
 # This default matches what your current code does implicitly:
@@ -55,6 +77,51 @@ R_LIDAR_TO_CAM = np.array([
     [-1, 0,  0],   # Z_cam (forward) = -x_lidar
 ], dtype=float)
 T_LIDAR_TO_CAM = np.zeros(3)  # camera at the LiDAR origin; put the real offset here later
+
+fields = [
+    PointField(
+        name="x",
+        offset=0,
+        datatype=PointField.FLOAT32,
+        count=1,
+    ),
+    PointField(
+        name="y",
+        offset=4,
+        datatype=PointField.FLOAT32,
+        count=1,
+    ),
+    PointField(
+        name="z",
+        offset=8,
+        datatype=PointField.FLOAT32,
+        count=1,
+    ),
+    PointField(
+        name="r",
+        offset=12,
+        datatype=PointField.FLOAT32,
+        count=1,
+    ),
+    PointField(
+        name="g",
+        offset=16,
+        datatype=PointField.FLOAT32,
+        count=1,
+    ),
+    PointField(
+        name="b",
+        offset=20,
+        datatype=PointField.FLOAT32,
+        count=1,
+    ),
+    PointField(
+        name="label",
+        offset=24,
+        datatype=PointField.UINT32,
+        count=1,
+    ),
+]
 
 
 class Coloring(Node):
@@ -95,6 +162,35 @@ class Coloring(Node):
         self.sensor_data = data
         self.width = self.sensor_data["sensor"]["cameras"][0]["image_width"]
         self.height = self.sensor_data["sensor"]["cameras"][0]["image_height"]
+        self.T_base_lidar = self.make_transform(
+            translation=self.sensor_data["sensor"]["T_base_lidar_t_xyz_q_xyzw"][:3],
+            quaternion=self.sensor_data["sensor"]["T_base_lidar_t_xyz_q_xyzw"][-4:],
+        )
+        self.T_cam_lidar = self.make_transform(
+            translation=self.sensor_data["sensor"]["cameras"][0]["T_cam_lidar_t_xyz_q_xyzw"][:3],
+            quaternion=self.sensor_data["sensor"]["cameras"][0]["T_cam_lidar_t_xyz_q_xyzw"][-4:],
+        )
+        self.intrinsics = self.sensor_data["sensor"]["cameras"][0]["intrinsics"]
+        self.extra_params = self.sensor_data["sensor"]["cameras"][0]["extra_params"]
+
+        self.gt_values = {}
+        with open("/home/developer/ros2_ws/src/lidar/lidar/gt-tum.txt", "r") as f:
+            for i, line in enumerate(f.readlines()):
+                values = list(map(float, line.strip().split(" ")))
+                if i == 0:
+                    self.gt_values["timestamp"] = [values[0]]
+                    self.gt_values["t"] = [np.array(values[1:4])]
+                    self.gt_values["q"] = [np.array(values[4:])]
+                else:
+                    self.gt_values["timestamp"].append(values[0])
+                    self.gt_values["t"].append(np.array(values[1:4]))
+                    self.gt_values["q"].append(np.array(values[4:]))
+
+        self.accumulated_points = {
+            "points": [],
+            "colors": [],
+            "labels": [],
+        }
         
     def accumulate_lidars(self, msg: PointCloud2):
         """  
@@ -118,8 +214,9 @@ class Coloring(Node):
             points["z"],
         ))
         print(xyz.shape)
-        times = point_cloud2.read_points(msg, field_names=["timestamp"], skip_nans=True)
-        timestamp = np.mean(times["timestamp"])
+        nanosec = msg.header.stamp.nanosec
+        sec = msg.header.stamp.sec
+        timestamp = sec + (nanosec * 1e-9)
         self.lidar_candidates.append((timestamp, xyz))
         while len(self.mask_buffer) < 1:
             return
@@ -133,15 +230,14 @@ class Coloring(Node):
                     best = (i, j)
         masks = self.mask_buffer[best[0]][1]
         points = self.lidar_candidates[best[1]][1]
-        # a = np.ones_like(points)
-        # a[:, 1] = -1
-        # new_points = self.apply_rotation(points * a, 180)
-        # hfov, vfov = self.get_fov_points(new_points, 126.0, 92.4)
-        # cam_points = new_points[np.logical_and(hfov, vfov)]
-        # cam_points[:, 1] += -np.min(cam_points[:, 1])
-        # cam_points[:, 2] += -np.min(cam_points[:, 2])
-        # cam_points[:, 1] /= np.max(cam_points[:, 1])
-        # cam_points[:, 2] /= np.max(cam_points[:, 2])
+        t = self.lidar_candidates[best[1]][0]
+        # t = self.mask_buffer[best[0]][0]
+        gt_idx = np.argmin(abs(np.array(self.gt_values["timestamp"]) - t))
+        T_world_base = self.make_transform(
+            translation=self.gt_values["t"][gt_idx],
+            quaternion=self.gt_values["q"][gt_idx],
+        )
+        T_world_lidar = T_world_base @ self.T_base_lidar
 
         u, v, depth, idx = self.project_to_image(points)
 
@@ -170,9 +266,9 @@ class Coloring(Node):
         cam_image = np.zeros((self.height, self.width))
         cam_image[v.astype(int), u.astype(int)] = 1.  # los puntos 3d del lidar projectados a pixeles, una imagen
         int_u, int_v = u.astype(int), v.astype(int)
-        masked_points = []
-        import code; code.interact(local=locals())
-        for mask in masks:
+        unique_classes = np.unique(masks)
+        for value in unique_classes:
+            mask = masks == value
             i, j = np.where(np.logical_and(mask, cam_image))
             # i: coordenadas en y (altura) en el espacio de la imagen para los pixeles que están en el banco
             # j: coordenadas en x (anchura) en el espacio de la imagen para los pixeles que están en el banco
@@ -181,38 +277,104 @@ class Coloring(Node):
                 point_indices = np.where(np.logical_and(int_v == x, int_u == y))[0]  # los indices dentro de u y v
                 indices.append(point_indices)
 
+            if len(indices) == 0:
+                continue
             indices = np.hstack(indices)
             # idx[indices]  # los indices de los puntos que han dado lugar a pixeles que se encuentran en la mascara del banco
             interest_points = points[idx[indices]]  # los puntos del banco (3D)
+            interest_points = (
+                interest_points @ T_world_lidar[:3, :3].T
+                + T_world_lidar[:3, 3]
+            )
+            [self.accumulated_points["points"].append(p) for p in interest_points]
+            [self.accumulated_points["colors"].append(semantic_colors[int(value)]) for _ in interest_points]
+            [self.accumulated_points["labels"].append(int(value)) for _ in interest_points]
 
-        import code; code.interact(local=locals())
+        header = Header()
+        header.stamp = self.get_clock().now().to_msg()
+        header.frame_id = "odom"
+        message = point_cloud2.create_cloud(
+            header,
+            fields,
+            [(
+                p[0],
+                p[1],
+                p[2],
+                self.accumulated_points["colors"][i][0],
+                self.accumulated_points["colors"][i][1],
+                self.accumulated_points["colors"][i][2],
+                self.accumulated_points["labels"][i],
+             ) for i, p in enumerate(self.accumulated_points["points"])
+            ],
+        )
+        del self.lidar_candidates[best[1]]
+        del self.mask_buffer[best[0]]
+        self.publisher_.publish(message)
 
-    def project_to_image(self, points: np.ndarray, fov_h: float = 126.0, fov_v: float = 92.4):
-        """
-        Pinhole projection of LiDAR points into the image, as seen from the LiDAR origin.
+        # import code; code.interact(local=locals())
 
-        Returns:
-            u, v   : pixel coordinates (float) of the points that land inside the image
-            depth  : distance along the camera's forward axis
-            idx    : indices into `points` of those points (useful to color them)
-        """
-        cam = points @ R_LIDAR_TO_CAM.T + T_LIDAR_TO_CAM
-        Z = cam[:, 2]
+    @staticmethod
+    def make_transform(translation: np.ndarray, quaternion: np.ndarray):
+        T = np.eye(4)
+        T[:3, :3] = Rotation.from_quat(quaternion).as_matrix()
+        T[:3, 3] = translation
+        return T
 
-        # Intrinsics from the FOV (replace with the real K from sensor.yaml if you have it)
-        fx = (self.width / 2) / np.tan(np.radians(fov_h / 2))
-        fy = (self.height / 2) / np.tan(np.radians(fov_v / 2))
-        cx, cy = self.width / 2, self.height / 2
+    def project_to_image(self, points: np.ndarray):
+        # Transform LiDAR points into camera coordinates.
+        cam = (
+            points @ self.T_cam_lidar[:3, :3].T
+            + self.T_cam_lidar[:3, 3]
+        )
 
-        in_front = Z > 0.1                      # discard points behind / at the camera
+        # Only retain points in front of the camera.
+        in_front = cam[:, 2] > 0.1
         idx = np.flatnonzero(in_front)
         cam = cam[in_front]
 
-        u = fx * cam[:, 0] / cam[:, 2] + cx
-        v = fy * cam[:, 1] / cam[:, 2] + cy
+        # Retrieve calibrated camera parameters.
+        fx, fy, cx, cy = self.intrinsics
+        k1, k2, k3, k4 = self.extra_params
 
-        inside = (u >= 0) & (u < self.width) & (v >= 0) & (v < self.height)
-        return u[inside], v[inside], cam[inside, 2], idx[inside]
+        K = np.array([
+            [fx, 0, cx],
+            [0, fy, cy],
+            [0, 0, 1]
+        ], dtype=np.float64)
+
+        D = np.array([k1, k2, k3, k4], dtype=np.float64)
+
+        # OpenCV fisheye projection.
+        points_3d = cam.reshape(-1, 1, 3).astype(np.float64)
+
+        rvec = np.zeros((3, 1))
+        tvec = np.zeros((3, 1))
+
+        projected, _ = cv2.fisheye.projectPoints(
+            points_3d,
+            rvec,
+            tvec,
+            K,
+            D
+        )
+
+        projected = projected.reshape(-1, 2)
+
+        u = projected[:, 0]
+        v = projected[:, 1]
+
+        # Discard points outside the image.
+        inside = (
+            (u >= 0) & (u < self.width) &
+            (v >= 0) & (v < self.height)
+        )
+
+        return (
+            u[inside],
+            v[inside],
+            cam[inside, 2],
+            idx[inside]
+        )
 
     def get_fov_points(self, points: np.ndarray, cam_fov_h: float, cam_fov_v: float):
         in_front = points[:, 0] > 0
@@ -289,7 +451,7 @@ class Coloring(Node):
 
         masks = np.frombuffer(msg.mask, dtype=msg.dtype).reshape(msg.rows, msg.cols)
         self.mask_buffer.append((
-            (msg.header.stamp.sec * (10 ** len(str(msg.header.stamp.nanosec))) + msg.header.stamp.nanosec) / (10 ** len(str(msg.header.stamp.nanosec))),
+            (msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9),
             masks,
         ))
 
@@ -395,21 +557,7 @@ class Coloring(Node):
         plt.title("LiDAR Range Image")
         plt.show()
 
-    def plot_cam_projected(self, points: np.ndarray):
-        col = (points[:, 1] * self.width).astype(int)
-        row = (points[:, 2] * self.height).astype(int)
-        col = np.clip(col, 0, self.width - 1)
-        row = np.clip(row, 0, self.height - 1)
-        cam_image = np.zeros((self.height, self.width))
-        cam_image[row, col] = 1.
-        cam_image = cam_image[::-1, :]
-
-        plt.figure(figsize=(14, 4))
-        plt.imshow(cam_image, cmap="gray")
-        plt.title("cam-projected LiDAR points")
-        plt.show()
-
-    def plot_cam_projected_claude(self, u: np.ndarray, v: np.ndarray):
+    def plot_cam_projected(self, u: np.ndarray, v: np.ndarray):
         cam_image = np.zeros((self.height, self.width))
         cam_image[v.astype(int), u.astype(int)] = 1.
 

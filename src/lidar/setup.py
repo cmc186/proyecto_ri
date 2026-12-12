@@ -24,7 +24,7 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'lidar_color = lidar.lidar_color:main'
+            'lidar_color = lidar.lidar_color:main',
         ],
     },
     options={
