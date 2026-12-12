@@ -2,7 +2,7 @@
 camera_name: "cam1"
 
 # Define input topic
-input_topic: "alphasense_driver_ros/cam1/debayered/image/compressed "
+input_topic: "alphasense_driver_ros/cam1/debayered/image/compressed"
 
 # Define output topic
 output_prefix: "/raw_image_pipeline/cam1"
