@@ -4,6 +4,7 @@ import rclpy
 import numpy as np
 import cv2 as cv
 from rclpy.node import Node
+from ament_index_python.packages import get_package_share_directory
 
 # Import cam msgs
 from data_msgs.msg import ImgBytes
@@ -24,7 +25,7 @@ PUB_MSG = ImgBytes
 SUB_MSG = Image
 
 
-class DataPubSUb(Node):
+class DataPubSub(Node):
 
     def __init__(self):
         # Initialize node class
@@ -73,7 +74,8 @@ class DataPubSUb(Node):
         """
 
         # Load yaml file
-        path = f"src/data_package/data_package/distorsion_yaml/cam{camera}.yaml"        
+        base_path = get_package_share_directory('data_package')
+        path =  base_path/'distorsion_yaml' / f'cam{camera}.yaml'       
         with open(path, 'r') as file:
             loaded_data = yaml.safe_load(file)
 
@@ -81,17 +83,10 @@ class DataPubSUb(Node):
         self.get_logger().info(f'Correction data acquired for cam ({camera})')
         return loaded_data
 
-    def get_correction_maps(self)->tuple[np.ndarray]:
+    def get_correction_maps(self)->None:
         """  
             Function aimed to build fisheye
             correction maps
-
-            Returns:    
-                A tuple of:
-                    - map_1(np.ndarray):
-                        The mapping of cols fish-pinhole
-                    - map_2(np.ndarray):
-                        The mapping of rows fish-pinhole
         """
 
         # Load correction info 
@@ -244,7 +239,7 @@ def main(args:object = None)->None:
     
     
     # Create the pubsub
-    pubsub = DataPubSUb()
+    pubsub = DataPubSub()
     
     # Spin the node 
     rclpy.spin(pubsub)
