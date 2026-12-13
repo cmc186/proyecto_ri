@@ -1,4 +1,4 @@
-# proyecto_ri
+# Segmentación Semántica del Entorno
 
 Proyecto final de la asignatura **Robótica Inteligente** del Grado en Ingeniería en Inteligencia Artificial (Universidad de Alicante).
 
