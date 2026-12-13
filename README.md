@@ -150,7 +150,7 @@ La calibración (intrínsecos, distorsión y extrínsecos cámara-LiDAR) está e
 
 ## Autoría
 
-Carlos Molera Canals, Universidad de Alicante.
+Patricia  Pérez Ferre, Hugo Urbán Martínez, Gabriel Niculescu Ruso y Carlos Molera Canals,  Universidad de Alicante.
 
 ## Créditos y licencias
 
