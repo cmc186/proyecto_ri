@@ -170,8 +170,8 @@ class Coloring(Node):
         """
 
         # Retrieve header
-        key = msg.header.stamp.sec*10e9 + msg.header.stamp.nanosec
-
+        key = stamp_to_ns(msg.header.stamp)
+        
         # Look for img in buffer
         img_data = self.buffer.get(ts = key)
         if img_data is None:
