@@ -41,7 +41,7 @@ Todos los paquetes viven en `src/`:
 | `data_msgs` | `ament_cmake` | Mensajes propios compartidos por todo el sistema. |
 | `data_package` | `ament_python` | Nodo `pubsub`: convierte la imagen de ROS a un buffer de bytes y corrige la distorsión *fisheye* con los parámetros de calibración de `distorsion_yaml/cam{i}.yaml`. |
 | `segmentation_package` | `ament_python` | Nodos YOLO de segmentación: `yolo_semantic` (semántica, usado en el pipeline) y `yolo_instance` (instancias). Incluye los pesos `.pt`. |
-| `own_coloring` | `ament_python` | Nodos que pintan la imagen a partir de la máscara: `coloring_semantic` y `coloring_instance`. Sincroniza imagen y máscara mediante un buffer por *timestamp*. |
+| `own_coloring` | `ament_python` | Nodos que pintan la imagen a partir de la máscara: `coloring_semantic. Sincroniza imagen y máscara mediante un buffer por *timestamp*. |
 | `lidar` | `ament_python` | Nodo `lidar_color`: proyecta la nube del LiDAR sobre la cámara, asigna a cada punto la clase de la máscara y acumula la nube coloreada. Incluye `sensor.yaml` (calibración) y `gt-tum.txt` (trayectoria de referencia en formato TUM). |
 | `project_launch` | `ament_python` | Launch file del pipeline completo y configuración por cámara. |
 | `raw_image_pipeline` | `ament_cmake` | Preprocesado de imágenes RAW (debayer, balance de blancos, etc.). Es código de terceros, ver [Créditos](#créditos-y-licencias). |
@@ -114,7 +114,7 @@ source install/setup.bash
 3. Visualiza los resultados en RViz2 o `rqt_image_view`:
 
    - Imagen coloreada: `colored_image_sem_cam_0`, `colored_image_sem_cam_2`
-   - Nube de puntos coloreada: `colored_lidar_0`, `colored_lidar_2` (frame fijo `odom`)
+   - Nube de puntos coloreada: `colored_lidar_0`, `colored_lidar_2`
 
 Para ejecutar un nodo por separado:
 
@@ -161,26 +161,4 @@ El directorio `src/raw_image_pipeline` es código de terceros con su propia lice
 - [`raw_image_pipeline`](src/raw_image_pipeline), de Matias Mattamala y colaboradores (ETH Zurich / Oxford), bajo licencia MIT.
 - `raw_image_pipeline_white_balance` se basa en [AutoWhiteBalance](https://github.com/yuanxy92/AutoWhiteBalance) de Shane Yuan, bajo licencia GNU.
 - `raw_image_pipeline_python` utiliza [cvnp](https://github.com/pthom/cvnp) de Pascal Thomet, bajo licencia MIT.
-- La segmentación se apoya en [Ultralytics YOLO](https://github.com/ultralytics/ultralytics).# proyecto_ri
-Repositorio destinado a la estructuración del proyecto final de la asignatura Robótica Inteligente del Grado en Ingeniería en Inteligencia Artificial
-
-En principio, y de cara a que sea manejable por todos, en este repositorio se incluirán únicamente los paquetes de los distintos componentes que vayamos elaborando. De querer construirlos, simplemente sería necesario situarse en la raíz /src y ejecutar colcon build --packages-select <<package_name>> o simplemente colcon build. 
-
-
-
-Paquetes elaborados hasta el momento 
-
-1) data_package: conversión buffer-imagen
-2) data_msgs: mensajes a usar por todo el sistema
-3) segmentation_package: nodo de yolo que segmenta la imagen
-4) own_coloring: nodo que pinta la imagen
-5) project_launch: lanzamiento del proyecto
-6) lidar: pinta la nube del LiDAR
-
-## Instrucciones
-
-Para ejecutar la demostración, solo hace falta usar el siguiente comando:
-
-```bash
-ros2 launch project_launch pipeline.launch.py
-```
+- La segmentación se apoya en [Ultralytics YOLO](https://github.com/ultralytics/ultralytics).# 
