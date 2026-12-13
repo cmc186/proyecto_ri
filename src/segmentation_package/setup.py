@@ -31,7 +31,7 @@ setup(
     },
     options={
         'build_scripts': {
-            'executable': '/home/developer/ros2_ws/.venv/bin/python',
+            'executable': '/usr/bin/python3',
         },
     },
 )

@@ -1,5 +1,5 @@
+from glob import glob
 from setuptools import find_packages, setup
-
 package_name = 'lidar'
 
 setup(
@@ -10,6 +10,10 @@ setup(
         ('share/ament_index/resource_index/packages',
             ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
+         ('share/' + package_name,glob('lidar/*.yaml')),
+
+         ('share/' + package_name, ['package.xml']),
+            ('share/' + package_name,glob('lidar/*.txt'))
     ],
     install_requires=['setuptools'],
     zip_safe=True,
@@ -29,7 +33,7 @@ setup(
     },
     options={
         'build_scripts': {
-            'executable': '/home/developer/ros2_ws/.venv/bin/python',
+            'executable': '/usr/bin/python3',
         },
     },
 )

@@ -2,7 +2,8 @@
 import rclpy
 import numpy as np
 from rclpy.node import Node
-from collections import deque
+from .buffer import Buffer, stamp_to_ns
+
 
 # Import cam msgs
 from data_msgs.msg import ImgSemSeg, ImgBytes
@@ -42,38 +43,6 @@ colors = [
     (32, 11, 119)     # 18 bicycle
 ]
 
-class Buffer():
-
-    def __init__(self, maxlen:int, delta:int = 4*10e9):
-
-        # Define maxlen
-        self.maxlen = maxlen
-        # Define images dict
-        self.images = {}
-        # Define max delta (ns)
-        self.delta = delta
-
-    def add(self, ts:int, data:object)->None:
-
-
-        # Check expired keys
-        keys = [key for key in self.images if (ts - key) > self.delta]
-
-        # Delete expired keys
-        for key in keys:
-            del self.images[key]
-
-        # Add new entrance in ict
-        self.images[ts] = data
-
-        # Remove due to overload
-        while len(self.images)>self.maxlen:
-            oldest = min(self.images)
-            del self.images[oldest]
-    
-    
-    def get(self, ts:int)->None:
-        return self.images.get(ts)
   
 class Coloring(Node):
 
@@ -97,7 +66,7 @@ class Coloring(Node):
         self.get_logger().info(f'Publishing to: ({self.pub_topic})\n') 
 
         # Define buffer
-        self.buffer =  Buffer(maxlen = 10000)
+        self.buffer =  Buffer(maxlen = 200)
 
 
         # CREATE THE PUBLISHER
@@ -129,9 +98,8 @@ class Coloring(Node):
 
 
         # Retrieve header
-        seconds_stamp = msg.header.stamp.sec * 10e9
-        ms_stamp = msg.header.stamp.nanosec
-        key = seconds_stamp +  ms_stamp
+        key = stamp_to_ns(msg.header.stamp)
+
         # Retrieve img
         img = msg.data
         h = msg.height

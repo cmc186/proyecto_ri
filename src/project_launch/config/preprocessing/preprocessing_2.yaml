@@ -2,10 +2,13 @@
 camera_name: "cam2"
 
 # Define input topic
-input_topic: "alphasense_driver_ros/cam2/debayered/image/compressed "
+input_topic: "alphasense_driver_ros/cam2/debayered/image/compressed"
 
 # Define output topic
 output_prefix: "/raw_image_pipeline/cam2"
+
+# Frame id of the published images
+output_frame: "cam2_frame"
 
 # Hyperparams
 debug: false
@@ -17,6 +20,6 @@ white_balance/method: grey_world
 color_calibration/enabled: false 
 gamma_correction/enabled: false 
 vignetting_correction/enabled: false 
-color_enhancer/enabled: true 
+color_enhancer/enabled: false 
 undistortion/enabled: false 
     
