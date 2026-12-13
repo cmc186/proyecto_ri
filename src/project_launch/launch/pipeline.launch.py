@@ -1,139 +1,104 @@
-# Imports definition
-import yaml
-from launch_ros.actions import Node
-from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, OpaqueFunction
-from launch.substitutions import LaunchConfiguration
-
-# Include preprocessing launch
+# Imports
 import os
+import yaml
 from pathlib import Path
-from launch.actions import IncludeLaunchDescription
-from launch.substitutions import PathJoinSubstitution
+
+from launch import LaunchDescription
+from launch.actions import IncludeLaunchDescription, OpaqueFunction
+from launch_ros.actions import Node
 from launch_xml.launch_description_sources import XMLLaunchDescriptionSource
 from ament_index_python.packages import get_package_share_directory
 
-def load_preprocessing(context, base_path, path):
 
-    camera_id = LaunchConfiguration('camera').perform(context)
+CAMERA_IDS = ("0", "2")
 
-    prepro_path = base_path / 'preprocessing' / f'preprocessing_{camera_id}.yaml'
 
-    with open(prepro_path, 'r') as file:
+def load_preprocessing(context, base_path, launch_file_path, camera_id):
+    """Include a fresh preprocessing launch instance for one camera."""
+    preprocessing_path = base_path / "preprocessing" / f"preprocessing_{camera_id}.yaml"
+
+    with open(preprocessing_path, "r", encoding="utf-8") as file:
         config = yaml.safe_load(file) or {}
+
+    # Create a NEW launch-description source for each camera. Reusing the same
+    # XMLLaunchDescriptionSource can reuse the same Node action objects, causing
+    # ROS 2 launch to report that an action was executed more than once.
+    launch_source = XMLLaunchDescriptionSource(launch_file_path)
 
     return [
         IncludeLaunchDescription(
-            path,
-            launch_arguments={
-                key: str(val) for key, val in config.items()
-            }.items()
+            launch_source,
+            launch_arguments={key: str(value) for key, value in config.items()}.items(),
         )
     ]
 
+
+def make_camera_nodes(base_path, camera_id):
+    """Create the nodes that have camera-specific configuration files."""
+    segmentation_config = str(
+        base_path / "segmentation" / f"seg_{camera_id}.yaml"
+    )
+    data_config = str(base_path / "data" / f"data_{camera_id}.yaml")
+    coloring_config = str(
+        base_path / "coloring" / f"coloring_{camera_id}.yaml"
+    )
+    lidar_config = str(base_path / "lidar" / f"lidar_{camera_id}.yaml")
+
+    return [
+        Node(
+            package="lidar",
+            executable="lidar_color",
+            name=f"lidar_color_cam{camera_id}",
+            parameters=[lidar_config, {"camera": int(camera_id)}],
+            prefix="xterm -e",
+        ),
+        Node(
+            package="segmentation_package",
+            executable="yolo_semantic",
+            name=f"yolo_semantic_cam{camera_id}",
+            parameters=[segmentation_config, {"camera": int(camera_id)}],
+            prefix="xterm -e",
+        ),
+        Node(
+            package="data_package",
+            executable="pubsub",
+            name=f"pubsub_cam{camera_id}",
+            parameters=[data_config, {"camera": int(camera_id)}],
+            prefix="xterm -hold -e",
+        ),
+        Node(
+            package="own_coloring",
+            executable="coloring_semantic",
+            name=f"coloring_semantic_cam{camera_id}",
+            parameters=[coloring_config, {"camera": int(camera_id)}],
+            prefix="xterm -e",
+        ),
+    ]
+
+
 def generate_launch_description():
-
-    # Declare camera
-    camera = DeclareLaunchArgument(
-        'camera',
-        default_value = '0',
-        description = 'Camera identifier'
-    )
-
-
-    # Define base config route
-    share_path = Path(get_package_share_directory('project_launch'))
-
-    # Workspace root (package)
+    # Resolve the package configuration directory.
+    share_path = Path(get_package_share_directory("project_launch"))
     workspace_path = share_path.parents[3]
+    base_path = workspace_path / "src" / "project_launch" / "config"
 
-    # Source configuration directory
-    base_path = workspace_path /'src'/'project_launch'/'config'
-
-
-    
-    # Declare the different configs-> pathjoin: working with promises
-    seg_config =  PathJoinSubstitution([
-        str(base_path),
-        'segmentation',
-        ['seg_', LaunchConfiguration('camera'), '.yaml']
-    ])
-
-    data_config = PathJoinSubstitution([
-        str(base_path),
-        'data',
-        ['data_', LaunchConfiguration('camera'), '.yaml']
-    ])
-
-
-    coloring_config = PathJoinSubstitution([
-        str(base_path),
-        'coloring',
-        ['coloring_', LaunchConfiguration('camera'), '.yaml']
-    ])
-
-    # Define the different nodes
-    yolo_sem_node = Node(
-        package = 'segmentation_package',
-        executable = "yolo_semantic",
-        # executable = "yolo_instance",
-        parameters = [seg_config],
-        prefix='xterm -e'
-
+    # Launch the raw-image preprocessing pipeline separately for cameras 0 and 2.
+    preprocessing_launch_file_path = os.path.join(
+        get_package_share_directory("raw_image_pipeline_ros"),
+        "launch",
+        "raw_image_pipeline_node.launch",
     )
 
-    lidar = Node(
-        package="lidar",
-        executable="lidar_color",
-        prefix="xterm -e",
-    )
-
-    # yolo_inst_node = Node(
-    #     package = 'segmentation_package',
-    #     # executable = "yolo_semantic",
-    #     executable = "yolo_instance",
-    #     parameters = [seg_config],
-    #     prefix='xterm -e'
-    #
-    # )
-
-    data_node = Node(
-            package = 'data_package',
-            executable = "pubsub",
-            parameters = [data_config],
-            prefix='xterm -hold -e'
-
+    camera_actions = []
+    for camera_id in CAMERA_IDS:
+        camera_actions.extend(make_camera_nodes(base_path, camera_id))
+        camera_actions.append(
+            OpaqueFunction(
+                function=lambda context, cid=camera_id: load_preprocessing(
+                    context, base_path, preprocessing_launch_file_path, cid
+                )
+            )
         )
 
-    coloring_node = Node(
-            package = 'own_coloring',
-            executable = "coloring_semantic",
-            prefix= 'xterm -e',
-            parameters = [coloring_config]
-        )
-
-
-    # Read yaml args
-    path = XMLLaunchDescriptionSource(os.path.join(
-        get_package_share_directory('raw_image_pipeline_ros'), 
-        'launch',
-        'raw_image_pipeline_node.launch' 
-        )
-    )
-    preprocessing = OpaqueFunction(
-    function=lambda context: load_preprocessing(context, base_path, path)
-)
-
-    # Define actions to conduct
-    actions = LaunchDescription([
-        camera,
-        preprocessing,
-        yolo_sem_node,
-        lidar,
-        # yolo_inst_node,
-        coloring_node,
-        data_node
-    ])
-
-    return actions
+    return LaunchDescription(camera_actions)
 

@@ -15,9 +15,10 @@ import cv2
 
 
 # Define the topic to populate
-PUB_TOPIC = 'colored_lidar'
+PUB_TOPIC = 'colored_lidar_{i}'
 # SUB_TOPIC = ['/mask_YOLO', '/hesai/pandar']
-SUB_TOPIC = ["/sem_seg_YOLO_cam_0", "/hesai/pandar"]
+# SUB_TOPIC = ["/sem_seg_YOLO_cam_0", "/hesai/pandar"]
+SUB_TOPIC = ["/sem_seg_YOLO_cam_{i}", "/rko_lio/deskewed_scan"]
 
 # Define the msg types
 PUB_MSG = PointCloud2
@@ -132,20 +133,23 @@ class Coloring(Node):
 
         # Define the bridge
         self.bridge = cv_bridge.CvBridge()
+        self.declare_parameter('camera', 0)
+        self.camera = str(self.get_parameter('camera').value)
+        self.camera_idx = int(self.camera)
 
         # Set the  topic 
-        self.get_logger().info(f'Reading from: ({SUB_TOPIC})') 
-        self.get_logger().info(f'Publishing to: ({PUB_TOPIC})\n') 
+        self.get_logger().info(f'Reading from: ({SUB_TOPIC[0].format(i = self.camera)})') 
+        self.get_logger().info(f'Publishing to: ({PUB_TOPIC.format(i = self.camera)})\n') 
 
         # CREATE THE PUBLISHER
         self.publisher_ = self.create_publisher(
             msg_type=PUB_MSG, 
-            topic=PUB_TOPIC,
+            topic=PUB_TOPIC.format(i = self.camera),
             qos_profile=10
         )
         self.subscriber_mask = self.create_subscription(
             msg_type=SUB_MSG[0],
-            topic=SUB_TOPIC[0], 
+            topic=SUB_TOPIC[0].format(i = self.camera), 
             callback = self.accumulate_masks,
             qos_profile = 10
         )
@@ -160,27 +164,32 @@ class Coloring(Node):
         with open("/home/developer/ros2_ws/src/lidar/lidar/sensor.yaml", "r") as f:
             data = load(f, Loader=Loader)
         self.sensor_data = data
-        self.width = self.sensor_data["sensor"]["cameras"][0]["image_width"]
-        self.height = self.sensor_data["sensor"]["cameras"][0]["image_height"]
+        self.width = self.sensor_data["sensor"]["cameras"][self.camera_idx]["image_width"]
+        self.height = self.sensor_data["sensor"]["cameras"][self.camera_idx]["image_height"]
         self.T_base_lidar = self.make_transform(
             translation=self.sensor_data["sensor"]["T_base_lidar_t_xyz_q_xyzw"][:3],
             quaternion=self.sensor_data["sensor"]["T_base_lidar_t_xyz_q_xyzw"][-4:],
+            # quaternion=np.array([0., 0., 0., 1.]),
         )
         self.T_cam_lidar = self.make_transform(
-            translation=self.sensor_data["sensor"]["cameras"][0]["T_cam_lidar_t_xyz_q_xyzw"][:3],
-            quaternion=self.sensor_data["sensor"]["cameras"][0]["T_cam_lidar_t_xyz_q_xyzw"][-4:],
+            translation=self.sensor_data["sensor"]["cameras"][self.camera_idx]["T_cam_lidar_t_xyz_q_xyzw"][:3],
+            quaternion=self.sensor_data["sensor"]["cameras"][self.camera_idx]["T_cam_lidar_t_xyz_q_xyzw"][-4:],
         )
-        self.intrinsics = self.sensor_data["sensor"]["cameras"][0]["intrinsics"]
-        self.extra_params = self.sensor_data["sensor"]["cameras"][0]["extra_params"]
+        self.intrinsics = self.sensor_data["sensor"]["cameras"][self.camera_idx]["intrinsics"]
+        self.extra_params = self.sensor_data["sensor"]["cameras"][self.camera_idx]["extra_params"]
 
         self.gt_values = {}
+        self.initial_bias_t = np.array([0., 0., 0.])
+        self.initial_bias_q = np.array([0., 0., 0., 0.])
         with open("/home/developer/ros2_ws/src/lidar/lidar/gt-tum.txt", "r") as f:
             for i, line in enumerate(f.readlines()):
                 values = list(map(float, line.strip().split(" ")))
                 if i == 0:
                     self.gt_values["timestamp"] = [values[0]]
                     self.gt_values["t"] = [np.array(values[1:4])]
+                    self.initial_bias_t = np.array(values[1:4])
                     self.gt_values["q"] = [np.array(values[4:])]
+                    self.initial_bias_q = np.array(values[4:])
                 else:
                     self.gt_values["timestamp"].append(values[0])
                     self.gt_values["t"].append(np.array(values[1:4]))
@@ -234,10 +243,14 @@ class Coloring(Node):
         # t = self.mask_buffer[best[0]][0]
         gt_idx = np.argmin(abs(np.array(self.gt_values["timestamp"]) - t))
         T_world_base = self.make_transform(
-            translation=self.gt_values["t"][gt_idx],
+            translation=self.gt_values["t"][gt_idx] - self.initial_bias_t,
+            # translation=np.array([0., 0., 0.]),
             quaternion=self.gt_values["q"][gt_idx],
+            # quaternion=np.array([0., 0., 0., 1.]),
         )
         T_world_lidar = T_world_base @ self.T_base_lidar
+        # T_world_lidar = T_world_base.copy()
+        # T_world_lidar = self.T_base_lidar.copy()
 
         u, v, depth, idx = self.project_to_image(points)
 
@@ -257,7 +270,6 @@ class Coloring(Node):
         # 200, 400: 1
         # i = puntos del lidar que están en el banco (lista) (valor: 200) (indice: 10) (i[10]: 200)
         # j = puntos del lidar que están en el banco (lista) (valor: 400) (indice: 10) (j[10]: 400)
-        #
         # u, v -> i, j
         # i = 200
         # indice = i.index(200)
@@ -286,6 +298,8 @@ class Coloring(Node):
                 interest_points @ T_world_lidar[:3, :3].T
                 + T_world_lidar[:3, 3]
             )
+            interest_points = self.apply_rotation(interest_points, -34)
+            interest_points = self.rotate_along_y(interest_points, -8)
             [self.accumulated_points["points"].append(p) for p in interest_points]
             [self.accumulated_points["colors"].append(semantic_colors[int(value)]) for _ in interest_points]
             [self.accumulated_points["labels"].append(int(value)) for _ in interest_points]

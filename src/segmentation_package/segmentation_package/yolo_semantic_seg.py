@@ -40,6 +40,9 @@ class UltralyticsNode(Node):
 
          # Retrieve camera
         self.declare_parameter('camera', 0)
+        print(f"[YOLO] camera: {self.get_parameter('camera')}")
+        print(f"[YOLO] camera: {self.get_parameter('camera').value}")
+        print(f"[YOLO] camera: {str(self.get_parameter('camera').value)}")
         self.camera = str(self.get_parameter('camera').value)
 
         # Initialize the model
