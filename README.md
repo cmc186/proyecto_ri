@@ -161,4 +161,4 @@ El directorio `src/raw_image_pipeline` es código de terceros con su propia lice
 - [`raw_image_pipeline`](src/raw_image_pipeline), de Matias Mattamala y colaboradores (ETH Zurich / Oxford), bajo licencia MIT.
 - `raw_image_pipeline_white_balance` se basa en [AutoWhiteBalance](https://github.com/yuanxy92/AutoWhiteBalance) de Shane Yuan, bajo licencia GNU.
 - `raw_image_pipeline_python` utiliza [cvnp](https://github.com/pthom/cvnp) de Pascal Thomet, bajo licencia MIT.
-- La segmentación se apoya en [Ultralytics YOLO](https://github.com/ultralytics/ultralytics).# 
+- La segmentación se apoya en [Ultralytics YOLO](https://github.com/ultralytics/ultralytics).
