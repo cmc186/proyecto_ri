@@ -15,6 +15,7 @@ import cv_bridge
 
 # Define the topic to populate
 PUB_TOPIC = 'colored_image_sem_cam_{i}'
+PUB_DEBUG = 'defished_img_cam_{i}'
 SUB_TOPIC = ['sem_seg_YOLO_cam_{i}', "processed_data_cam_{i}"]
 
 # Define the msg types
@@ -59,6 +60,8 @@ class Coloring(Node):
 
         # Set the  topic 
         self.pub_topic = PUB_TOPIC.format(i = self.camera)
+        self.pub_topic_debug = PUB_DEBUG.format(i = self.camera)
+
         self.sub_topic = [topic.format(i = self.camera) for topic in SUB_TOPIC]
 
         # Log the topics
@@ -74,7 +77,9 @@ class Coloring(Node):
                                                 topic = self.pub_topic, qos_profile = 10
                                             )
         
-        
+        self.publisher_debug = self.create_publisher(msg_type =  PUB_MSG, 
+                                                        topic = self.pub_topic_debug, qos_profile = 10
+                                                    )
         # CREATE THE SUBSCRIBERS
         self.subscriber_mask = self.create_subscription(msg_type = SUB_MSG[0], topic =  self.sub_topic[0], 
                                                     callback = self.process_n_draw, qos_profile = 10
@@ -182,6 +187,13 @@ class Coloring(Node):
         img = img.reshape((h, w, c))
         self.get_logger().info(f'(coloring) Aspect of the recovered img:{img.shape}')
 
+
+        # Defished message
+        defished_img = self.build_message(img = img, header = msg.header)
+        # Publish data
+        self.publisher_debug.publish(defished_img)
+        
+
         # Rebuild mask and cls
         mask_buffer = msg.mask
         # Other params
@@ -192,6 +204,7 @@ class Coloring(Node):
         mask = np.frombuffer(buffer = mask_buffer, dtype = masktype)
         mask = mask.reshape((rows, cols))
         self.get_logger().info(f'(coloring) Aspect of the recovered mask:{mask.shape, mask.dtype}')
+
 
         # Paint the image 
         colored_img = self.paint_image(mask)
