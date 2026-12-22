@@ -125,10 +125,17 @@ docker run -it --user developer --network host --ipc host --pid host \
   --volume /RUTA/AL/BAG:/data:ro \
   --device /dev/dri --name robotica_inteligente_grado robotica_inteligente_grado:latest
 ```
-> Cambia `/RUTA/AL/BAG` por la carpeta con el rosbag.
+Cambia `/RUTA/AL/BAG` por la carpeta con el rosbag.
 
 **Con GPU NVIDIA**: añade
-`--env NVIDIA_VISIBLE_DEVICES=all --env NVIDIA_DRIVER_CAPABILITIES=all --env __NV_PRIME_RENDER_OFFLOAD=1 --env __GLX_VENDOR_LIBRARY_NAME=nvidia --env __GL_THREADED_OPTIMIZATIONS=0 --gpus all`.
+```bash
+--env NVIDIA_VISIBLE_DEVICES=all \
+--env NVIDIA_DRIVER_CAPABILITIES=all\
+--env __NV_PRIME_RENDER_OFFLOAD=1\
+--env __GLX_VENDOR_LIBRARY_NAME=nvidia\
+--env __GL_THREADED_OPTIMIZATIONS=0 --gpus all
+````
+
 Nuestro Dockerfile instala torch en versión CPU, así que la GPU solo acelerará la
 parte gráfica (RViz), no YOLO.
 
