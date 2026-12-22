@@ -74,12 +74,6 @@ semantic_labels = {
 # LiDAR frame -> camera optical frame (x right, y down, z forward).
 # This default matches what your current code does implicitly:
 #   forward = -x_lidar, right = +y_lidar, up = +z_lidar
-R_LIDAR_TO_CAM = np.array([
-    [ 0, 1,  0],   # X_cam (right)   =  y_lidar
-    [ 0, 0, -1],   # Y_cam (down)    = -z_lidar
-    [-1, 0,  0],   # Z_cam (forward) = -x_lidar
-], dtype=float)
-T_LIDAR_TO_CAM = np.zeros(3)  # camera at the LiDAR origin; put the real offset here later
 
 fields = [
     PointField(
