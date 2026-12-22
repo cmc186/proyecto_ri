@@ -89,9 +89,9 @@ dependencias (xterm, torch CPU, ultralytics).
 ## 1. Preparar el workspace (fuera del contenedor)
 
 ```bash
-mkdir -p ~/ros2_ws/src
-cd ~/ros2_ws/src
-git clone https://github.com/cmc186/proyecto_ri.git .   # el contenido del repo debe quedar directamente en src/
+mkdir -p ~/ros2_ws
+cd ~/ros2_ws
+git clone https://github.com/cmc186/proyecto_ri.git .
 ```
 
 El launch lee su configuración de `<workspace>/src/project_launch/config`, así que
@@ -102,7 +102,7 @@ El launch lee su configuración de `<workspace>/src/project_launch/config`, así
 Usa `docker/` como contexto para no enviar el repo entero (con el modelo `.pt`) a Docker:
 
 ```bash
-cd ~/ros2_ws/src
+cd ~/ros2_ws
 docker build -t robotica_inteligente_grado:latest -f docker/Dockerfile docker/
 ```
 
