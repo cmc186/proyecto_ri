@@ -172,8 +172,12 @@ ros2 bag play /data/<nombre_del_bag> --clock
 
 Terminal 3, visualización:
 ```bash
-rviz2
-```
+ros2 launch rko_lio odometry.launch.py \
+  config_file:=RUTA A CONFIG FILE DEL DS\
+  initialization_phase:=false \
+  publish_deskewed_scan:=true \
+  use_sim_time:=true \
+  rviz:=true```
 Salidas (cámara 0; sustituir por 2 para la otra):
 - Imagen segmentada: display **Image**, tópico `colored_image_sem_cam_0`
 - Nube semántica: display **PointCloud2**, tópico `colored_lidar_0`, *Fixed Frame* = `odom`
