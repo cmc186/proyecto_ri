@@ -177,7 +177,8 @@ ros2 launch rko_lio odometry.launch.py \
   initialization_phase:=false \
   publish_deskewed_scan:=true \
   use_sim_time:=true \
-  rviz:=true```
+  rviz:=true
+```
 Salidas (cámara 0; sustituir por 2 para la otra):
 - Imagen segmentada: display **Image**, tópico `colored_image_sem_cam_0`
 - Nube semántica: display **PointCloud2**, tópico `colored_lidar_0`, *Fixed Frame* = `odom`
