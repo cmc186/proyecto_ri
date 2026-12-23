@@ -191,50 +191,6 @@ Salidas (cámara 0; sustituir por 2 para la otra):
   distinto para no mezclar tópicos (`export ROS_DOMAIN_ID=<número>`).
 
 
-## Instalación
-
-Desde la **raíz del repositorio** (la carpeta que contiene `src/`):
-
-```bash
-# Compilar todo
-colcon build
-
-# O solo un paquete concreto
-colcon build --packages-select <nombre_paquete>
-
-# Cargar el entorno
-source install/setup.bash
-```
-
-> `raw_image_pipeline_python` está marcado con `COLCON_IGNORE`, por lo que `colcon` no lo compila.
-
-## Ejecución
-
-1. Lanza el pipeline completo (cámaras 0 y 2):
-
-   ```bash
-   ros2 launch project_launch pipeline.launch.py
-   ```
-
-2. En otra terminal, reproduce el rosbag con los datos del sensor:
-
-   ```bash
-   ros2 bag play <ruta_al_rosbag>
-   ```
-
-3. Visualiza los resultados en RViz2 o `rqt_image_view`:
-
-   - Imagen coloreada: `colored_image_sem_cam_0`, `colored_image_sem_cam_2`
-   - Nube de puntos coloreada: `colored_lidar_0`, `colored_lidar_2`
-
-Para ejecutar un nodo por separado:
-
-```bash
-ros2 run data_package pubsub --ros-args -p camera:=0
-ros2 run segmentation_package yolo_semantic --ros-args -p camera:=0
-ros2 run own_coloring coloring_semantic --ros-args -p camera:=0
-ros2 run lidar lidar_color --ros-args -p camera:=0
-```
 
 ## Configuración
 
